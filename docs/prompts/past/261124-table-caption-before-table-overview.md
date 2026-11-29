@@ -8,7 +8,7 @@
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
 
-# 表のキャプションの前置き 全体管理
+# 261124 表キャプションの前置き 全体管理
 
 この文書は、案件の識別、作業 WBS、対象範囲、確認状況、経緯を管理します。質問と回答の本文は検討用 Markdown に、決定事項は簡易 ADR に記載し、この文書には重複して記載しません。
 
@@ -75,7 +75,7 @@
 | 目的・利用者 | 確認済み | GitHub などでそのまま表示したときの見やすさと、表題を本文の見出しと同じ位置に置くことが目的 (2026-11-24 の対話でのユーザーの発言) |
 | 範囲・境界 | 確認済み | [Q-005](261124-table-caption-before-table-discussion.md#q-005-既存の-table-の移行範囲)、[Q-008](261124-table-caption-before-table-discussion.md#q-008-変換処理の置き場所) |
 | 入力・根拠 | 確認済み | 参照資料と版を記載。Pandoc の挙動は手元の pandoc 3.11 で確認済み |
-| 整合性・依存関係 | 確認済み | [Q-002](261124-table-caption-before-table-discussion.md#q-002-後置きの-table-の扱い)、[Q-003](261124-table-caption-before-table-discussion.md#q-003-短縮形--の扱い)。Q-006 と Q-007 の重なりは [Q-008](261124-table-caption-before-table-discussion.md#q-008-変換処理の置き場所) で解消 |
+| 整合性・依存関係 | 確認済み | [Q-002](261124-table-caption-before-table-discussion.md#q-002-後置きの-table-の扱い)、[Q-003](261124-table-caption-before-table-discussion.md#q-003-短縮形コロンの扱い)。Q-006 と Q-007 の重なりは [Q-008](261124-table-caption-before-table-discussion.md#q-008-変換処理の置き場所) で解消 |
 | 実現性・例外 | 確認済み | [Q-001](261124-table-caption-before-table-discussion.md#q-001-前置きのキャプションを表へ結び付ける方式)、[Q-004](261124-table-caption-before-table-discussion.md#q-004-キャプションと表の間の空行)、[Q-009](261124-table-caption-before-table-discussion.md#q-009-表に挟まれた-table-段落の解釈) |
 | 受入条件・検証 | 確認済み | [Q-007](261124-table-caption-before-table-discussion.md#q-007-後置きの-table-の機械的な検出)。受入条件は最終仕様の「受入条件」に記載 |
 
@@ -85,7 +85,7 @@
 | --- | --- | --- | --- | --- |
 | [Q-001](261124-table-caption-before-table-discussion.md#q-001-前置きのキャプションを表へ結び付ける方式) | 前置きのキャプションを表へ結び付ける方式 | 解決済み | なし | LADR-002 |
 | [Q-002](261124-table-caption-before-table-discussion.md#q-002-後置きの-table-の扱い) | 後置きの `Table:` の扱い | 解決済み | Q-001 | LADR-003 |
-| [Q-003](261124-table-caption-before-table-discussion.md#q-003-短縮形--の扱い) | 短縮形 `:` の扱い | 解決済み | Q-001 | LADR-004 |
+| [Q-003](261124-table-caption-before-table-discussion.md#q-003-短縮形コロンの扱い) | 短縮形 `:` の扱い | 解決済み | Q-001 | LADR-004 |
 | [Q-004](261124-table-caption-before-table-discussion.md#q-004-キャプションと表の間の空行) | キャプションと表の間の空行 | 解決済み | Q-001 | LADR-005 |
 | [Q-005](261124-table-caption-before-table-discussion.md#q-005-既存の-table-の移行範囲) | 既存の `Table:` の移行範囲 | 解決済み | Q-002 | LADR-006 |
 | [Q-006](261124-table-caption-before-table-discussion.md#q-006-一括移行の手段) | 一括移行の手段 | 解決済み | Q-005、Q-008 | LADR-008 |
