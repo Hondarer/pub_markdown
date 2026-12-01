@@ -7,6 +7,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DICTIONARY_DIR = ROOT / ".text_style_jp"
+# Microsoft の原本 (JAPANESE.tbx) から tbx_to_dict.py が生成する辞書。生成物は修正しないため、
+# no_space と add_space の両方にある語 (単独語と複合語を別に集めるために生じる) を検査しない。
+# 読み込みでは、同じ辞書の中で add_space が no_space に勝つ。
+GENERATED_DICTIONARIES = {"10_microsoft.json"}
 sys.path.insert(0, str(ROOT / "bin_internal"))
 
 from text_style_jp_engine import _loads_jsonc  # noqa: E402
@@ -59,9 +63,8 @@ class DictionaryDuplicateTest(unittest.TestCase):
         for path in paths:
             with self.subTest(dictionary=path.name):
                 duplicates = find_dictionary_duplicates(path)
-                # no_space と add_space の両方にある語は、生成された 10_microsoft.json に 69 語あり、
-                # 扱いが決まっていないため、ここでは同じ分類の中の重複だけを確かめる。
-                duplicates.pop("no_space+add_space", None)
+                if path.name in GENERATED_DICTIONARIES:
+                    duplicates.pop("no_space+add_space", None)
                 self.assertEqual(duplicates, {})
 
     def test_detects_duplicates_in_temporary_dictionary(self):
@@ -87,6 +90,11 @@ class DictionaryDuplicateTest(unittest.TestCase):
                     "no_space+add_space": ["ヘルスチェック"],
                 },
             )
+
+    def test_generated_dictionaries_exist(self):
+        # 除外する生成物の名前が、実在する辞書を指していること。
+        for name in GENERATED_DICTIONARIES:
+            self.assertTrue((DICTIONARY_DIR / name).is_file(), name)
 
     def test_missing_categories_are_treated_as_empty(self):
         with tempfile.TemporaryDirectory() as directory:
