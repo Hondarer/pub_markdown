@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import locale
 import os
 from pathlib import Path
 import re
@@ -91,7 +92,7 @@ def probe(python):
     result = subprocess.run(
         [str(python), "-c", PROBE, json.dumps(MODULES)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8",
-        errors="replace", check=True,
+        check=True,
     )
     return json.loads(result.stdout)
 
@@ -188,10 +189,22 @@ def cache_info(venv):
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode("utf-8"))
     for path in (HOME / "requirements.txt", HOME / "requirements-compatible.txt", Path(__file__)):
         digest.update(path.read_bytes())
+    # pip cache dir はパスを OS の既定の文字コードで出力するため、バイト列で受け取ってその文字コードで読む。
     pip = subprocess.run([sys.executable, "-m", "pip", "cache", "dir"],
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         encoding="utf-8", errors="replace", check=False)
-    return {"key": digest.hexdigest(), "pip-cache": pip.stdout.strip() if pip.returncode == 0 else ""}
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+    pip_cache = pip.stdout.decode(child_output_encoding()).strip() if pip.returncode == 0 else ""
+    return {"key": digest.hexdigest(), "pip-cache": pip_cache}
+
+
+def child_output_encoding():
+    """子の Python が標準出力へ書く文字コード (OS の既定の文字コード) を返す。
+
+    locale.getpreferredencoding(False) と同じ値を、-X warn_default_encoding の警告なしに求める。
+    """
+    if sys.flags.utf8_mode:
+        return "utf-8"
+    getencoding = getattr(locale, "getencoding", None)
+    return getencoding() if getencoding else locale.getpreferredencoding(False)
 
 
 def run_child(command, environment):

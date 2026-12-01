@@ -134,7 +134,7 @@ def load_order(src_dir):
     result = {}
     path = os.path.join(src_dir, 'publocal.yaml')
     try:
-        with open(path, 'r', encoding='utf-8', errors='replace') as fh:
+        with open(path, 'r', encoding='utf-8') as fh:
             in_order = False
             idx = 0
             for raw in fh:
@@ -176,7 +176,7 @@ def extract_title(path):
       3. filename stem — fallback
     """
     try:
-        with open(path, 'r', encoding='utf-8', errors='replace') as fh:
+        with open(path, 'r', encoding='utf-8') as fh:
             head = fh.read(8192)
 
         def unescape(text):

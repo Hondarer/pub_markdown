@@ -243,7 +243,7 @@ class ResolverTest(unittest.TestCase):
         home.mkdir()
         for filename in ("requirements.txt", "requirements-compatible.txt"):
             (home / filename).write_bytes((resolver.HOME / filename).read_bytes())
-        pip = subprocess.CompletedProcess([], 0, stdout="/pip cache\n", stderr="")
+        pip = subprocess.CompletedProcess([], 0, stdout="/pip cache\n".encode(resolver.child_output_encoding()), stderr=b"")
         with patch.object(resolver, "HOME", home), patch("importlib.metadata.distributions", return_value=[]), patch.object(
             resolver.subprocess, "run", return_value=pip
         ):

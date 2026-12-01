@@ -66,7 +66,7 @@ class PathSpacesTest(unittest.TestCase):
                  "test", str(tools), str(runtime / "mmdc-wrapper.sh"),
                  "-i", "input space.mmd", "-o", "output space.svg"],
                 env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                encoding="utf-8", errors="replace", timeout=30,
+                encoding="utf-8", timeout=30,
             )
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertEqual(result.stdout, "-i\ninput space.mmd\n-o\noutput space.svg\n")
@@ -100,7 +100,7 @@ class PathSpacesTest(unittest.TestCase):
                  "DOCSFW_SCRIPT=" + (DOCSFW / "bin/pub_markdown.sh").as_posix(),
                  "EXTRACT_DOCS_WARNINGS=" + (DOCSFW / "bin_internal/extract_docs_warnings.sh").as_posix()],
                 cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                encoding="utf-8", errors="replace", timeout=90,
+                encoding="utf-8", timeout=90,
             )
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertNotIn("No such file or directory", result.stdout)
@@ -138,7 +138,7 @@ graph TD
             result = subprocess.run(
                 [BASH, str(DOCSFW / "bin/pub_markdown.sh"), "--workspaceFolder=" + root.as_posix()],
                 env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                encoding="utf-8", errors="replace", timeout=180,
+                encoding="utf-8", timeout=180,
             )
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertNotIn("SVG file was not generated", result.stdout)

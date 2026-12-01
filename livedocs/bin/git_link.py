@@ -42,7 +42,6 @@ def _run_git(repo, args, stdin_text=None):
             capture_output=True,
             text=True,
             encoding="utf-8",
-            errors="replace",
             check=False,
         )
     except (OSError, ValueError):

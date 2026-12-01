@@ -74,7 +74,7 @@ class LivedocsPathSpacesTest(unittest.TestCase):
             result = subprocess.run(
                 command + ["livedocs"],
                 cwd=root, env=dict(os.environ), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                encoding="utf-8", errors="replace", timeout=480,
+                encoding="utf-8", timeout=480,
             )
             self.assertEqual(result.returncode, 0, result.stdout)
             html = root / "pages/livedocs/site/ja/index.html"
@@ -106,16 +106,16 @@ class LivedocsPathSpacesTest(unittest.TestCase):
                             break
                         except (urllib.error.URLError, TimeoutError):
                             if server.poll() is not None:
-                                self.fail(log_path.read_text(encoding="utf-8", errors="replace"))
+                                self.fail(log_path.read_text(encoding="utf-8"))
                             time.sleep(0.25)
                     else:
-                        self.fail(log_path.read_text(encoding="utf-8", errors="replace"))
+                        self.fail(log_path.read_text(encoding="utf-8"))
                     self.assertIn("A page generated from a workspace with spaces.", page)
                 finally:
                     stopped = subprocess.run(
                         command + ["stopdocs"], cwd=root, env=dict(os.environ),
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                        encoding="utf-8", errors="replace", timeout=60,
+                        encoding="utf-8", timeout=60,
                     )
                     try:
                         server.wait(timeout=30)

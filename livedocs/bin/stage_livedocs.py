@@ -1466,7 +1466,7 @@ def build_front_matter(document, lang, details):
 
 def read_text(path):
     """UTF-8 として読み込み、改行を LF に正規化する。"""
-    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+    with open(path, "r", encoding="utf-8") as handle:
         return handle.read().replace("\r\n", "\n").replace("\r", "\n")
 
 
@@ -1505,7 +1505,7 @@ def parse_publocal_order(path):
     """``publocal.yaml`` の ``order:`` を一覧として読み出す。"""
     order = []
     in_order = False
-    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+    with open(path, "r", encoding="utf-8") as handle:
         for raw_line in handle:
             line = raw_line.rstrip("\r\n")
             if not in_order:
