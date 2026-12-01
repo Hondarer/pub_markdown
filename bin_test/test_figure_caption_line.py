@@ -109,6 +109,25 @@ class FigureCaptionLineTest(unittest.TestCase):
         self.assertIn("<p>CodeBlock: 無視される段落</p>", res.stdout)
         self.assertIn("代替</figcaption>", res.stdout)
 
+    def test_blockquote_captions_are_converted_like_outside(self):
+        """引用の中の 3 種 (CodeBlock:、図の Figure:、画像の Figure:) が、引用の外と同じ構造になること。"""
+        blocks = (
+            "```c\nint x = 0;\n```\n\nCodeBlock: C コード {#lst:q}\n",
+            "```mermaid\nsequenceDiagram\n```\n\nFigure: 引用の図 {#fig:q}\n",
+            "![代替](x.png)\n\nFigure: 引用の画像 {#fig:img}\n",
+        )
+        for block in blocks:
+            with self.subTest(block=block.split("\n", 1)[0]):
+                quoted = "\n".join(("> " + line) if line else ">" for line in block.rstrip("\n").split("\n")) + "\n"
+                outside = run_pandoc(block, output_format="html")
+                inside = run_pandoc(quoted, output_format="html")
+                self.assertEqual(outside.returncode, 0, outside.stderr)
+                self.assertEqual(inside.returncode, 0, inside.stderr)
+                self.assertEqual(inside.stderr, "")
+                self.assertEqual(inside.stdout, "<blockquote>\n" + outside.stdout + "</blockquote>\n")
+                self.assertNotIn("CodeBlock:", inside.stdout)
+                self.assertNotIn("Figure:", inside.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

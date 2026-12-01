@@ -155,6 +155,8 @@ _IMAGE_ONLY_RE = re.compile(
     r"\((" + _LINK_TARGET + r")\)"
     r"[ \t]*(\{[^}]*\})?[ \t]*$"
 )
+# 引用の中の Figure: の段落に付ける印のクラス。livedocs_quote_figure_hook.py が figure へ組み替える。
+QUOTE_FIGURE_CAPTION_CLASS = "docsfw-quote-figure-caption"
 _ATTR_TAIL_RE = re.compile(r"\s*\{#([A-Za-z0-9_:.-]+)\}\s*$")
 _DEPRECATED_RE = re.compile(r"^([ \t]*)>[ \t]*\[!DEPRECATED\][ \t]*$")
 _COLLAPSIBLE_OPEN_RE = re.compile(r"^:{3,}[ \t]*\{\.collapsible-list(?:[ \t][^}]*)?\}[ \t]*$")
@@ -888,8 +890,16 @@ def convert_captions(text):
       判定し、``Table:`` 段落、空行、表の引用の深さ (``>`` の数) が同じ場合だけ組に
       します。変換後の各行には元の接頭辞を保ちます。段落の先頭は同じ深さの空行の直後
       なので、``> [!NOTE]`` の直後に空行なしで書いた ``> Table:`` は変換しません。
-      引用の中のフェンスは読み飛ばし、図の判定の対象にしません。引用の中の
-      ``CodeBlock:`` / ``Figure:`` は変換しません。
+      引用の中のフェンスの内容は読み飛ばし、キャプションの判定の対象にしません。
+    - ブロック引用の中の行頭の ``CodeBlock:`` / ``Figure:`` 段落も、引用の外と同じ
+      組み合わせ (通常のコード ブロックと ``CodeBlock:``、図のフェンスまたは画像 1 個
+      だけの段落と ``Figure:``) でキャプションにします。直前のブロック、空行、段落の
+      引用の深さが同じ場合だけ組にし、組にならない段落はそのまま残します。種類が
+      合わない組は、引用の外と同じ警告を出して段落のまま残します。引用の中では
+      ``figure`` の生の HTML を使えないため、``.docsfw-caption`` の段落にし、
+      ``Figure:`` には印のクラス ``docsfw-quote-figure-caption`` を加えます。
+      MkDocs のフック ``livedocs_quote_figure_hook.py`` が、印の段落と直前の図または
+      画像を、引用の外と同じ ``figure`` と ``figcaption`` の構造へ組み替えます。
 
     ``{#fig:xxx}`` などのラベルは id として残します。
 
@@ -911,8 +921,11 @@ def convert_captions(text):
     internal_caption = ""
     # 直前に閉じた画像 1 個だけの行 ``(out 上の行位置, re.Match)``。
     image_block = None
-    # ブロック引用の中で開いているフェンス ``(フェンスの記号列, 引用の深さ)``。
+    # ブロック引用の中で開いているフェンス ``(フェンスの記号列, 引用の深さ, 図か)``。
     quote_fence = None
+    # ブロック引用の中で直前に閉じたブロック ``(種類, 引用の深さ, out 上の終了位置)``。
+    # 種類は "diagram" (図のフェンス)、"code" (図以外のフェンス)、"image" (画像 1 個だけの段落)。
+    quote_block = None
 
     while index < len(lines):
         line = lines[index]
@@ -920,6 +933,7 @@ def convert_captions(text):
         fence_match = _FENCE_RE.match(line)
         if fence_match:
             image_block = None
+            quote_block = None
             marker = fence_match.group(1)[0]
             if fence is None:
                 if diagram_block is not None and internal_caption:
@@ -958,6 +972,7 @@ def convert_captions(text):
             if quote_depth >= quote_fence[1]:
                 out.append(line)
                 if quote_depth == quote_fence[1] and _is_closing_fence_content(quote_content, quote_fence[0]):
+                    quote_block = ("diagram" if quote_fence[2] else "code", quote_depth, len(out))
                     quote_fence = None
                 index += 1
                 continue
@@ -965,16 +980,20 @@ def convert_captions(text):
         if quote_depth > 0:
             quote_fence_match = _FENCE_RE.match(quote_content)
             if quote_fence_match:
-                quote_fence = (quote_fence_match.group(1), quote_depth)
+                quote_fence = (
+                    quote_fence_match.group(1),
+                    quote_depth,
+                    _DIAGRAM_FENCE_RE.match(quote_content) is not None,
+                )
 
         caption_match = _CAPTION_RE.match(quote_content)
         # 字下げした CodeBlock: / Figure: はキャプションにしない。字下げした生の HTML を
         # md_in_html が扱えないため、図を figure へ包むのは行頭のフェンスと画像に限る。
-        # ブロック引用の中は Table: だけを対象にする。
+        # ブロック引用の中は、接頭辞を除いた内容の行頭を基準にする。
         if (
             caption_match
             and caption_match.group(2) in ("CodeBlock", "Figure")
-            and (caption_match.group(1) or quote_depth > 0)
+            and caption_match.group(1)
         ):
             caption_match = None
         if quote_fence is not None:
@@ -997,6 +1016,44 @@ def convert_captions(text):
                 paragraph.append(_dedent_line(next_content, caption_indent))
                 line_prefixes.append(next_prefix)
                 index += 1
+
+            if quote_depth > 0 and caption_kind in ("CodeBlock", "Figure"):
+                block_kind = _quote_block_before(out, quote_block, quote_depth)
+                quote_block = None
+                mismatch = None
+                if caption_kind == "CodeBlock" and block_kind == "diagram":
+                    mismatch = (
+                        "[stage_livedocs] 警告: 図のコード ブロックに対して 'CodeBlock:' が使われています。"
+                        "図には 'Figure:' を使用してください。\n"
+                    )
+                elif caption_kind == "Figure" and block_kind == "code":
+                    mismatch = (
+                        "[stage_livedocs] 警告: 図以外のコード ブロックに対して 'Figure:' が使われています。"
+                        "通常コード ブロックには 'CodeBlock:' を使用してください。\n"
+                    )
+                paired = (caption_kind == "CodeBlock" and block_kind == "code") or (
+                    caption_kind == "Figure" and block_kind in ("diagram", "image")
+                )
+                if not paired:
+                    # 組にならない段落と種類が合わない組は、段落のまま残す。
+                    if mismatch:
+                        sys.stderr.write(mismatch)
+                    out.extend(lines[para_start_index:index])
+                    continue
+                label, paragraph = _split_caption_label(paragraph)
+                _check_caption_label_prefix(caption_kind, label)
+                attrs = [".docsfw-caption"]
+                if caption_kind == "Figure":
+                    attrs.append("." + QUOTE_FIGURE_CAPTION_CLASS)
+                if label:
+                    attrs.insert(0, "#" + label)
+                paragraph.append("{{: {} }}".format(" ".join(attrs)))
+                line_prefixes.append(line_prefixes[0])
+                out.extend(
+                    (prefix + text) if text else prefix.rstrip()
+                    for prefix, text in zip(line_prefixes, paragraph)
+                )
+                continue
 
             is_after_diagram = _is_after_diagram(out, diagram_block)
             is_after_non_diagram = _is_after_non_diagram(out, non_diagram_fence_end)
@@ -1122,12 +1179,18 @@ def convert_captions(text):
             image_block = None
             internal_caption = ""
 
+        if line.strip() and quote_depth == 0:
+            quote_block = None
         if line.strip():
             at_para_end = index + 1 >= len(lines) or not lines[index + 1].strip()
             if at_paragraph_start and at_para_end:
                 img_match = _IMAGE_ONLY_RE.match(line)
                 if img_match:
                     image_block = (len(out), img_match)
+        if quote_depth > 0 and quote_fence is None and at_paragraph_start and _IMAGE_ONLY_RE.match(quote_content):
+            # 引用の中の画像 1 個だけの段落。直後が同じ深さの空行の場合だけ記録する。
+            if index + 1 < len(lines) and _is_blank_at_depth(lines[index + 1], quote_depth):
+                quote_block = ("image", quote_depth, len(out) + 1)
         out.append(line)
         index += 1
 
@@ -1152,6 +1215,23 @@ def _is_after_non_diagram(out, fence_end):
         return False
     tail = out[fence_end:]
     return bool(tail) and not any(entry.strip() for entry in tail)
+
+
+def _quote_block_before(out, quote_block, depth):
+    """引用の中のキャプションの直前のブロックの種類を返す。
+
+    直前のブロックと、その後の空行が、キャプションと同じ引用の深さ ``depth`` の
+    場合だけ、``quote_block`` の種類を返す。組にならない場合は ``None``。
+    """
+    if quote_block is None:
+        return None
+    kind, block_depth, end = quote_block
+    if block_depth != depth:
+        return None
+    tail = out[end:]
+    if not tail or not all(_is_blank_at_depth(entry, depth) for entry in tail):
+        return None
+    return kind
 
 
 def _is_after_image(out, image_block):

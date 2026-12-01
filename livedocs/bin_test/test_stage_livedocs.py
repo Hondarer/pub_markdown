@@ -998,7 +998,7 @@ class ConvertCaptionsTest(unittest.TestCase):
         self.assertEqual(convert_captions(source), source)
 
     def test_skips_fences_inside_blockquote(self):
-        source = (
+        body = (
             "> ```plantuml\n"
             "> @startuml\n"
             "> caption 内部\n"
@@ -1009,13 +1009,106 @@ class ConvertCaptionsTest(unittest.TestCase):
             "> @enduml\n"
             "> ```\n"
             ">\n"
-            "> Figure: 引用の中の図\n"
         )
-        self.assertEqual(convert_captions(source), source)
+        self.assertEqual(
+            convert_captions(body + "> Figure: 引用の中の図\n"),
+            body + "> 引用の中の図\n> {: .docsfw-caption .docsfw-quote-figure-caption }\n",
+        )
 
-    def test_keeps_codeblock_and_figure_captions_inside_blockquote(self):
+    def test_keeps_codeblock_and_figure_captions_without_block_inside_blockquote(self):
         source = "> CodeBlock: 引用の中\n>\n> Figure: 引用の中\n"
-        self.assertEqual(convert_captions(source), source)
+        result, stderr = self._convert_with_stderr(source)
+        self.assertEqual(result, source)
+        self.assertEqual(stderr, "")
+
+    def test_converts_codeblock_caption_inside_blockquote(self):
+        body = "> ```c\n> int x;\n> ```\n>\n"
+        self.assertEqual(
+            convert_captions(body + "> CodeBlock: 引用の中のコード {#lst:q}\n"),
+            body + "> 引用の中のコード\n> {: #lst:q .docsfw-caption }\n",
+        )
+
+    def test_converts_figure_caption_after_mermaid_inside_blockquote(self):
+        body = "> ```mermaid\n> A-->B\n> ```\n>\n"
+        self.assertEqual(
+            convert_captions(body + "> Figure: 引用の中の図 {#fig:q}\n"),
+            body + "> 引用の中の図\n> {: #fig:q .docsfw-caption .docsfw-quote-figure-caption }\n",
+        )
+
+    def test_converts_figure_caption_after_image_inside_blockquote(self):
+        body = "> ![代替](a.png)\n>\n"
+        self.assertEqual(
+            convert_captions(body + "> Figure: 引用の中の画像\n> 2 行目\n"),
+            body + "> 引用の中の画像\n> 2 行目\n> {: .docsfw-caption .docsfw-quote-figure-caption }\n",
+        )
+
+    def test_converts_figure_caption_inside_nested_blockquote_and_alert(self):
+        nested = "> > ```plantuml\n> > @startuml\n> > @enduml\n> > ```\n> >\n"
+        alert = "> [!NOTE]\n>\n> ```mermaid\n> A-->B\n> ```\n>\n"
+        self.assertEqual(
+            convert_captions(nested + "> > Figure: 深さ 2\n"),
+            nested + "> > 深さ 2\n> > {: .docsfw-caption .docsfw-quote-figure-caption }\n",
+        )
+        self.assertEqual(
+            convert_captions(alert + "> Figure: 注記の図\n"),
+            alert + "> 注記の図\n> {: .docsfw-caption .docsfw-quote-figure-caption }\n",
+        )
+
+    def test_keeps_blockquote_caption_when_block_depth_differs(self):
+        source = "> > ```c\n> > x\n> > ```\n>\n> CodeBlock: 深さが違う\n"
+        result, stderr = self._convert_with_stderr(source)
+        self.assertEqual(result, source)
+        self.assertEqual(stderr, "")
+
+    def test_warns_when_blockquote_caption_kind_does_not_match(self):
+        diagram = "> ```mermaid\n> A-->B\n> ```\n>\n> CodeBlock: 図に CodeBlock\n"
+        result, stderr = self._convert_with_stderr(diagram)
+        self.assertEqual(result, diagram)
+        self.assertIn("図のコード ブロックに対して 'CodeBlock:' が使われています", stderr)
+        code = "> ```c\n> x\n> ```\n>\n> Figure: コードに Figure\n"
+        result, stderr = self._convert_with_stderr(code)
+        self.assertEqual(result, code)
+        self.assertIn("図以外のコード ブロックに対して 'Figure:' が使われています", stderr)
+
+    def test_blockquote_figure_and_codeblock_render_like_outside(self):
+        """引用の中のキャプションが、フックを通した後に引用の外と同じ構造になること。"""
+        import markdown
+        from pymdownx import superfences
+
+        from livedocs_quote_figure_hook import convert_quote_figures
+
+        extension_configs = {
+            "pymdownx.superfences": {
+                "custom_fences": [
+                    {"name": "plantuml", "class": "docsfw-plantuml", "format": superfences.fence_div_format},
+                    {"name": "mermaid", "class": "docsfw-mermaid", "format": superfences.fence_div_format},
+                ]
+            }
+        }
+
+        def render(source):
+            html = markdown.markdown(
+                convert_captions(source),
+                extensions=["tables", "attr_list", "md_in_html", "nl2br", "github-callouts", "pymdownx.superfences"],
+                extension_configs=extension_configs,
+            )
+            return convert_quote_figures(html)
+
+        outside = (
+            "```mermaid\nA-->B\n```\n\nFigure: 図 {#fig:m}\n\n"
+            "![代替](a.png)\n\nFigure: 画像\n\n"
+            "```c\nint x;\n```\n\nCodeBlock: コード {#lst:c}\n"
+        )
+        quoted = "\n".join(("> " + line).rstrip() if line else ">" for line in outside.rstrip("\n").split("\n")) + "\n"
+        expected = "<blockquote>\n" + render(outside) + "\n</blockquote>"
+        self.assertEqual(render(quoted), expected)
+        self.assertIn(
+            '<figure class="docsfw-figure docsfw-diagram-source-host" id="fig:m">\n'
+            '<div class="docsfw-mermaid">A--&gt;B</div>\n'
+            '<figcaption class="docsfw-caption">図</figcaption>\n</figure>',
+            expected,
+        )
+        self.assertNotIn("docsfw-quote-figure-caption", expected)
 
     def test_blockquote_and_alert_table_captions_render_before_their_tables(self):
         import markdown
