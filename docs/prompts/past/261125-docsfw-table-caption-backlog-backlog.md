@@ -25,8 +25,8 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-001 | 90_local-katakana.json の no_space の重複登録 | 作業中摘出 | 低 | 対応中 (継続案件 `261130-consumable-backlog-items-phase2`) |
-| BL-002 | ブロック引用の中の CodeBlock: と Figure: の Pandoc と MkDocs の非対称 | 作業中摘出 | 低 | 対応中 (継続案件 `261130-consumable-backlog-items-phase2`) |
+| BL-001 | 90_local-katakana.json の no_space の重複登録 | 作業中摘出 | 低 | 対策済み (継続案件 `261130-consumable-backlog-items-phase2`。docsfw 068a148、a56c030) |
+| BL-002 | ブロック引用の中の CodeBlock: と Figure: の Pandoc と MkDocs の非対称 | 作業中摘出 | 低 | 対策済み (継続案件 `261130-consumable-backlog-items-phase2`。docsfw 57184a3) |
 
 ## BL-001 90_local-katakana.json の no_space の重複登録
 
@@ -42,6 +42,7 @@
 - **継続作業での経緯と対処**:
     - 2026-12-01: 継続案件 `261130-consumable-backlog-items-phase2` (全体管理文書 `../../../../../app/general/docs/prompts/current/261130-consumable-backlog-items-phase2-overview.md`) が、この課題を対象の 1 つとして検討を始めました。ユーザーの許可を受け、この課題の状態を「未着手」から「検討中」へ更新しました。
     - 2026-12-02: 継続案件 `261130-consumable-backlog-items-phase2` の最終仕様がユーザーに承認されました (2026-12-02、対話)。この課題の状態を「検討中」から「対応中」へ更新しました。対策は同案件の最終仕様の作業の単位 U01 で行います。
+    - 2026-12-03: 継続案件 `261130-consumable-backlog-items-phase2` の作業の単位 U01 で対策しました。`90_local-katakana.json` の重複 (`サブフォルダー`、`マッチング`) を削除し、辞書の重複を検出するテスト `test_text_style_jp_dictionaries.py` を加えました (docsfw 068a148)。同案件の Q-014 の回答により、分類をまたぐ重複の検査は手作業で管理する辞書だけを対象とし、生成された `10_microsoft.json` は対象外としました (docsfw a56c030)。docsfw の `make bin-test` は成功しました。
 
 ### 影響範囲とリスク
 
@@ -67,6 +68,7 @@
 - **継続作業での経緯と対処**:
     - 2026-12-01: 継続案件 `261130-consumable-backlog-items-phase2` (全体管理文書 `../../../../../app/general/docs/prompts/current/261130-consumable-backlog-items-phase2-overview.md`) が、この課題を対象の 1 つとして検討を始めました。ユーザーの許可を受け、この課題の状態を「未着手」から「検討中」へ更新しました。
     - 2026-12-02: 継続案件 `261130-consumable-backlog-items-phase2` の最終仕様がユーザーに承認されました (2026-12-02、対話)。この課題の状態を「検討中」から「対応中」へ更新しました。対策は同案件の最終仕様の作業の単位 U02 で行います。
+    - 2026-12-03: 継続案件 `261130-consumable-backlog-items-phase2` の作業の単位 U02 で対策しました。MkDocs の段階の変換 (`stage_livedocs.py`) が引用の中の `CodeBlock:` と `Figure:` も対にし、新しいフック (`livedocs_quote_figure_hook.py`) が Pandoc と同じ `figure` と `figcaption` の構造に組み直します (docsfw 57184a3)。Pandoc と MkDocs の双方のテストと、docsfw の `make bin-test` は成功しました。
 
 ### 影響範囲とリスク
 
