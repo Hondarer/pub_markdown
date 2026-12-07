@@ -1557,18 +1557,19 @@ def run_tests() -> bool:
     if not passed:
         all_passed = False
 
-    # cpp dry-run: 同一行と直後のコメントにある正規タグを受理する
+    # cpp dry-run: 同一行と直前のコメントにある正規タグを受理する
     source = (
         "TEST(sampleTest, valid_comments)\n"
         "{\n"
         "    // Pre-Assert\n"
-        "    ON_CALL(mock, Run()).WillByDefault(Return(0));\n"
         "    // [状態] - default\n"
+        "    ON_CALL(mock, Run()).WillByDefault(Return(0));\n"
+        "    // [Pre-Assert確認_正常系] - called\n"
+        "    // [Pre-Assert手順] - return 1\n"
         "    EXPECT_CALL(mock, Run())\n"
-        "        .WillOnce(Return(1)); // [Pre-Assert確認_正常系] - called\n"
-        "                              // [Pre-Assert手順] - return 1\n"
-        "    EXPECT_CALL(mock, Stop()).Times(0);\n"
+        "        .WillOnce(Return(1));\n"
         "    // [Pre-Assert確認_異常系] - not called\n"
+        "    EXPECT_CALL(mock, Stop()).Times(0);\n"
         "    ASSERT_NE(nullptr, state); // [状態確認] - allocated\n"
         "    EXPECT_EQ(1, before); // [Pre-Assert確認_正常系] - before\n"
         "    EXPECT_EQ(2, after); // [確認_正常系] - after\n"
@@ -1593,8 +1594,8 @@ def run_tests() -> bool:
         "TEST_P(sampleTest, action_comments)\n"
         "{\n"
         "    // Pre-Assert\n"
-        "    EXPECT_CALL(mock, Run()).WillRepeatedly(Return(1));\n"
         "    // [Pre-Assert確認_正常系] - called\n"
+        "    EXPECT_CALL(mock, Run()).WillRepeatedly(Return(1));\n"
         "    EXPECT_CALL(mock, Stop()).Times(0); // [Pre-Assert確認_正常系] - not called\n"
         "}\n"
     )
@@ -1620,20 +1621,24 @@ def run_tests() -> bool:
         "{\n"
         "    // Pre-Assert\n"
         "    EXPECT_CALL(mock, A()).Times(1); // [Pre-Assert確認_正常系] - a\n"
-        "    EXPECT_CALL(mock, B()).Times(1); // [Pre-Assert確認_正常系] - b\n"
-        "                                     // [Pre-Assert手順] - b\n"
-        "    EXPECT_CALL(mock, C()).WillOnce(Return(0)); // [Pre-Assert確認_正常系] - c\n"
-        "                                                // [Pre-Assert手順] - c\n"
+        "    // [Pre-Assert確認_正常系] - b\n"
+        "    // [Pre-Assert手順] - b\n"
+        "    EXPECT_CALL(mock, B()).Times(1);\n"
+        "    // [Pre-Assert確認_正常系] - c\n"
+        "    // [Pre-Assert手順] - c\n"
+        "    EXPECT_CALL(mock, C()).WillOnce(Return(0));\n"
         "    EXPECT_CALL(mock, D()).WillOnce(Return(0)); // [Pre-Assert確認_正常系] - d\n"
         "    EXPECT_CALL(mock, E()).WillOnce(DoDefault()); // [Pre-Assert確認_正常系] - e\n"
+        "    // [Pre-Assert確認_正常系] - f\n"
+        "    // [Pre-Assert手順] - f\n"
         "    EXPECT_CALL(mock, F())\n"
         "        .WillOnce(::testing::DoDefault())\n"
-        "        .WillRepeatedly(testing::DoDefault()); // [Pre-Assert確認_正常系] - f\n"
-        "                                               // [Pre-Assert手順] - f\n"
+        "        .WillRepeatedly(testing::DoDefault());\n"
+        "    // [Pre-Assert確認_異常系] - g\n"
+        "    // [Pre-Assert手順] - g\n"
         "    EXPECT_CALL(mock, G())\n"
         "        .WillOnce(Return(-1))\n"
-        "        .WillRepeatedly(DoDefault()); // [Pre-Assert確認_異常系] - g\n"
-        "                                      // [Pre-Assert手順] - g\n"
+        "        .WillRepeatedly(DoDefault());\n"
         "}\n"
     )
     c = DiagnosticCollector()
@@ -1642,29 +1647,37 @@ def run_tests() -> bool:
         (f.line, f.rule) for f in c.findings if f.rule.startswith("test-comment-")
     ]
     passed = test_comment_findings == [
-        (5, "test-comment-expect-call-step-without-action"),
-        (9, "test-comment-expect-call-step"),
-        (10, "test-comment-expect-call-default-action"),
-        (11, "test-comment-expect-call-default-action"),
+        (7, "test-comment-expect-call-step-without-action"),
+        (11, "test-comment-expect-call-step"),
+        (12, "test-comment-expect-call-default-action"),
+        (15, "test-comment-expect-call-default-action"),
     ]
     status = "✓" if passed else "✗"
     print(f"\n{status} cpp dry-run 動作を注入しない EXPECT_CALL 判定: {test_comment_findings}")
     if not passed:
         all_passed = False
 
-    # cpp dry-run: 前置、空行後、フェーズ境界後、旧タグを関連コメントとみなさない
+    # cpp dry-run: 直後、空行の前、コードの行の前、フェーズ境界の前、旧タグを関連コメントとみなさない
     source = (
         "TYPED_TEST(sampleTest, association_boundaries)\n"
         "{\n"
         "    // [確認_正常系] - preceding\n"
         "    EXPECT_EQ(1, first);\n"
-        "\n"
-        "    // [確認_正常系] - after blank\n"
         "    EXPECT_EQ(2, second);\n"
+        "    // [確認_正常系] - following\n"
+        "\n"
+        "    // [確認_正常系] - before blank\n"
+        "\n"
+        "    EXPECT_EQ(3, third);\n"
+        "    // [確認_正常系] - before code\n"
+        "    int value = 0;\n"
+        "    EXPECT_EQ(4, fourth);\n"
+        "    // [確認_正常系] - before phase\n"
         "    // Assert\n"
-        "    // [確認_正常系] - after phase\n"
-        "    EXPECT_EQ(3, third); // [確認] - legacy\n"
-        "    EXPECT_EQ(4, fourth); // [Pre-Assert確認] - legacy\n"
+        "    EXPECT_EQ(5, fifth);\n"
+        "    // [確認] - legacy\n"
+        "    EXPECT_EQ(6, sixth);\n"
+        "    EXPECT_EQ(7, seventh); // [Pre-Assert確認] - legacy\n"
         "}\n"
     )
     c = DiagnosticCollector()
@@ -1672,7 +1685,7 @@ def run_tests() -> bool:
     test_comment_findings = [
         f for f in c.findings if f.rule == "test-comment-assertion-check"
     ]
-    passed = [f.line for f in test_comment_findings] == [4, 7, 10, 11]
+    passed = [f.line for f in test_comment_findings] == [5, 10, 13, 16, 18, 19]
     status = "✓" if passed else "✗"
     print(
         f"\n{status} cpp dry-run テストコメント関連範囲: "
@@ -1711,10 +1724,10 @@ def run_tests() -> bool:
         "TEST(sampleTest, nested_assertion)\n"
         "{\n"
         "    // Pre-Assert\n"
-        "    EXPECT_CALL(mock, Run(_))\n"
-        "        .WillOnce([](int value) { EXPECT_EQ(1, value); });\n"
         "    // [Pre-Assert確認_正常系] - receives 1\n"
         "    // [Pre-Assert手順] - check value\n"
+        "    EXPECT_CALL(mock, Run(_))\n"
+        "        .WillOnce([](int value) { EXPECT_EQ(1, value); });\n"
         "}\n"
     )
     c = DiagnosticCollector()

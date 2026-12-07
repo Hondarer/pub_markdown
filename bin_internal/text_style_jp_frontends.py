@@ -1196,13 +1196,16 @@ def _range_has_only_comments_and_whitespace(
     return found_comment or not require_comment
 
 
-def _find_associated_test_comment_end(
+def _find_test_comment_line_end(
     text: str,
     statement_end: int,
     body_end: int,
     comment_ranges: Sequence[Tuple[int, int]],
 ) -> int:
-    """対象文へ付随する後続コメントの終端を返す。"""
+    """対象文の文末と同じ行のコメントの終端を返す。
+
+    文末の後ろに次の文などのコードがある場合は、文末をそのまま返す。
+    """
     line_end = text.find("\n", statement_end, body_end)
     if line_end < 0:
         line_end = body_end
@@ -1215,28 +1218,47 @@ def _find_associated_test_comment_end(
         require_comment=False,
     ):
         return statement_end
+    return line_end
 
-    associated_end = line_end
-    line_start = line_end + 1
-    while line_start < body_end:
-        line_end = text.find("\n", line_start, body_end)
-        if line_end < 0:
-            line_end = body_end
-        line = text[line_start:line_end]
+
+def _find_preceding_test_comment_start(
+    text: str,
+    statement_start: int,
+    body_start: int,
+    comment_ranges: Sequence[Tuple[int, int]],
+) -> int:
+    """対象文の直前のコメントの塊の先頭を返す。
+
+    文の直後のコメント行は数えない。直後のコメント行を数えると、
+    コメントだけの行が前の文と次の文の両方に数えられるためである。
+    コメントだけの行は、次の文の直前の塊だけに属する。
+    """
+    line_start = text.rfind("\n", 0, statement_start) + 1
+    if text[line_start:statement_start].strip():
+        # 同じ行に 2 つの文が並ぶ場合に、直前の塊を共有させない。
+        return statement_start
+
+    block_start = statement_start
+    while line_start > 0:
+        previous_end = line_start - 1
+        previous_start = text.rfind("\n", 0, previous_end) + 1
+        if previous_start < body_start:
+            break
+        line = text[previous_start:previous_end]
         if not line.strip() or _TEST_PHASE_COMMENT_RE.match(line):
             break
         if not _range_has_only_comments_and_whitespace(
             text,
-            line_start,
-            line_end,
+            previous_start,
+            previous_end,
             comment_ranges,
             require_comment=True,
         ):
             break
-        associated_end = line_end
-        line_start = line_end + 1
+        block_start = previous_start
+        line_start = previous_start
 
-    return associated_end
+    return block_start
 
 
 def _collect_comment_text(
@@ -1338,8 +1360,9 @@ def _find_cpp_phase_comment_findings(
             end = _find_cpp_statement_end(masked, start, body_end)
             if end is None:
                 continue
-            associated_end = _find_associated_test_comment_end(text, end, body_end, comment_ranges)
-            mock_statements.append((start, associated_end, masked[start:start + 11] == "EXPECT_CALL"))
+            associated_start = _find_preceding_test_comment_start(text, start, body_start, comment_ranges)
+            associated_end = _find_test_comment_line_end(text, end, body_end, comment_ranges)
+            mock_statements.append((associated_start, associated_end, masked[start:start + 11] == "EXPECT_CALL"))
             for capture in re.finditer(r"\[[^\[\]]*\]", masked[start:end]):
                 opening = start + capture.end()
                 while opening < end and masked[opening].isspace():
@@ -1509,7 +1532,14 @@ def _find_cpp_test_comment_findings(
                 cursor = match.end()
                 continue
 
-            associated_end = _find_associated_test_comment_end(
+            # 直前のコメントの塊、文内、文末と同じ行のコメントのタグを数える。
+            associated_start = _find_preceding_test_comment_start(
+                text,
+                match.start(),
+                body_start,
+                comment_ranges,
+            )
+            associated_end = _find_test_comment_line_end(
                 text,
                 statement_end,
                 body_end,
@@ -1517,7 +1547,7 @@ def _find_cpp_test_comment_findings(
             )
             comments = _collect_comment_text(
                 text,
-                match.start(),
+                associated_start,
                 associated_end,
                 comment_ranges,
             )

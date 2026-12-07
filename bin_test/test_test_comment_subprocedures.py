@@ -29,8 +29,9 @@ class SubprocedureCommentTest(unittest.TestCase):
 void Check() {
     ASSERT_NE(nullptr, p); // [状態確認] - 準備できたこと。
     EXPECT_EQ(1, actual); // [確認_正常系 回数=2] - 値が 1 であること。
-    EXPECT_CALL(mock, Run()).WillOnce(Return(0)); // [Pre-Assert確認_正常系] - 呼ばれること。
+    // [Pre-Assert確認_正常系] - 呼ばれること。
     // [Pre-Assert手順] - 0 を返す。
+    EXPECT_CALL(mock, Run()).WillOnce(Return(0));
 }
 // [サブ手順終了]
 '''
