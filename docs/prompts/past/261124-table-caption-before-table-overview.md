@@ -22,7 +22,7 @@
 
 ## 作業 WBS と進捗管理
 
-凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
+凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
 - ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (Pandoc の `table_captions` 拡張、`table-caption-style.lua`、`stage_livedocs.py` の `convert_captions()`、`text_style_jp.py`、Doxygen コメント内の `Table:`、既存の `Table:` の件数)
