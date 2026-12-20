@@ -31,6 +31,7 @@ from stage_livedocs import (  # noqa: E402
     is_auto_set_date_enabled,
     is_git_link_enabled,
     main,
+    parse_merge_subfolder_docs,
     resolve_document_git_link,
     resolve_document_publish_info,
     rewrite_links,
@@ -1549,6 +1550,43 @@ class StageProgressTest(unittest.TestCase):
             _repo_progress_label(workspace, os.path.join(workspace, "framework", "docsfw")),
             "framework/docsfw",
         )
+
+
+class ParseMergeSubfolderDocsTest(unittest.TestCase):
+    def test_expands_wildcard_in_byte_order_and_keeps_explicit_entries(self):
+        with tempfile.TemporaryDirectory(prefix="livedocs merge ") as temp:
+            root = os.path.realpath(temp)
+            for rel in (
+                "app/zeta/docs",
+                "app/calc.net/docs",
+                "app/calc/docs",
+                "app/alpha",  # docs/ がない app
+                "app/.hidden/docs",
+                "extra/custom-docs",
+            ):
+                os.makedirs(os.path.join(root, rel))
+
+            entries = parse_merge_subfolder_docs("*=app/*/docs custom=extra/custom-docs", root)
+            normalized = [(alias, os.path.realpath(path)) for alias, path in entries]
+            self.assertEqual(
+                normalized,
+                [
+                    ("calc", os.path.join(root, "app", "calc", "docs")),
+                    ("calc.net", os.path.join(root, "app", "calc.net", "docs")),
+                    ("zeta", os.path.join(root, "app", "zeta", "docs")),
+                    ("custom", os.path.join(root, "extra", "custom-docs")),
+                ],
+            )
+
+    def test_skips_invalid_wildcard_entries(self):
+        with tempfile.TemporaryDirectory(prefix="livedocs merge invalid ") as temp:
+            root = os.path.realpath(temp)
+            os.makedirs(os.path.join(root, "app", "calc", "docs"))
+            captured = io.StringIO()
+            with redirect_stdout(captured):
+                entries = parse_merge_subfolder_docs("foo*=app/*/docs *=app/*/*/docs *=app/a*b/docs", root)
+            self.assertEqual(entries, [])
+            self.assertIn("Warning:", captured.getvalue())
 
 
 if __name__ == "__main__":

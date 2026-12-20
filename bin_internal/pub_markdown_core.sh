@@ -1413,7 +1413,7 @@ parse_subfolder_mdroot_entry() {
 }
 
 # 設定ファイルで指定された追加ドキュメント サブフォルダーのパス リストを設定する関数
-# 引数: $1=スペース区切りの一覧 (例: "doxyfw=framework/doxyfw/docs docsfw=framework/docsfw/docs")
+# 引数: $1=スペース区切りの一覧 (例: "doxyfw=framework/doxyfw/docs docsfw=framework/docsfw/docs" または "*=app/*/docs")
 # 戻り値: グローバル配列 subfolder_paths に "alias|path" を設定
 set_subfolder_paths() {
     local subfolder_list="$1"
@@ -1429,6 +1429,47 @@ set_subfolder_paths() {
     read -ra subfolder_specs <<< "$subfolder_list"
     for spec in "${subfolder_specs[@]}"; do
         parse_subfolder_spec "$spec" || return 1
+
+        local alias_stars="${subfolder_alias//[^*]/}"
+        local path_stars="${subfolder_path//[^*]/}"
+        if [[ -n "$alias_stars" || -n "$path_stars" ]]; then
+            if [[ "$subfolder_alias" != "*" || "$path_stars" != "*" ]]; then
+                echo "Error: mergeSubfolderDocs wildcard entries must use '*' for alias and once in path: $spec" >&2
+                return 1
+            fi
+            local prefix="${subfolder_path%%\**}"
+            local suffix="${subfolder_path#*\*}"
+            if [[ ( -n "$prefix" && "$prefix" != */ ) || ( -n "$suffix" && "$suffix" != /* ) ]]; then
+                echo "Error: mergeSubfolderDocs wildcard path must use '*' as a full path segment: $spec" >&2
+                return 1
+            fi
+            local parent_rel="${prefix%/}"
+            local parent_abs="${workspaceFolder}"
+            if [[ -n "$parent_rel" ]]; then
+                parent_abs="${workspaceFolder}/${parent_rel}"
+            fi
+            if [[ ! -d "$parent_abs" ]]; then
+                echo "Warning: mergeSubfolderDocs path does not exist or is not a directory; skipping: ${subfolder_path}"
+                continue
+            fi
+            local child_name
+            while IFS= read -r child_name; do
+                [[ -n "$child_name" ]] || continue
+                [[ "$child_name" == .* ]] && continue
+                local candidate_rel="${prefix}${child_name}${suffix}"
+                local candidate_abs="${workspaceFolder}/${candidate_rel}"
+                if [[ -d "$candidate_abs" ]]; then
+                    subfolder_paths+=("${child_name}|${candidate_rel}")
+                fi
+            done < <(
+                for child_path in "$parent_abs"/*; do
+                    [[ -d "$child_path" ]] || continue
+                    printf '%s\n' "${child_path##*/}"
+                done | LC_ALL=C sort
+            )
+            continue
+        fi
+
         subfolder_paths+=("${subfolder_alias}|${subfolder_path}")
     done
 }
@@ -1549,8 +1590,13 @@ declare -a subfolder_mdroot_paths=()
 if [[ -n "$mergeSubfolderDocs" ]]; then
     set_subfolder_paths "$mergeSubfolderDocs" || exit 1
     detect_subfolder_docs || exit 1
-    # insert-toc.sh 用に環境変数をエクスポート
-    export MERGE_SUBFOLDER_DOCS="$mergeSubfolderDocs"
+    # insert-toc.sh 用に展開後の環境変数をエクスポート
+    expanded_merge_subfolder_docs=""
+    for entry in "${subfolder_mdroot_paths[@]}"; do
+        parse_subfolder_mdroot_entry "$entry"
+        expanded_merge_subfolder_docs+="${expanded_merge_subfolder_docs:+ }${subfolder_alias}=${subfolder_path}"
+    done
+    export MERGE_SUBFOLDER_DOCS="$expanded_merge_subfolder_docs"
     export SUBFOLDER_DOCS_PATHS="$(printf '%s\n' "${subfolder_mdroot_paths[@]}")"
 fi
 

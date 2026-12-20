@@ -247,7 +247,11 @@ def expand_env_vars(path, workspace):
 
 
 def parse_merge_subfolder_docs(spec, workspace):
-    """``alias=path`` のスペース区切り一覧を ``[(alias, 絶対パス)]`` へ変換する。"""
+    """``alias=path`` のスペース区切り一覧を ``[(alias, 絶対パス)]`` へ変換する。
+
+    別名とパスにそれぞれ 1 個の ``*`` を指定した形式 (例: ``*=app/*/docs``) は、
+    実在するディレクトリだけをバイト順 (C ロケールの順) に展開する。
+    """
     entries = []
     if not spec:
         return entries
@@ -261,6 +265,48 @@ def parse_merge_subfolder_docs(spec, workspace):
         raw_path = expand_env_vars(raw_path.strip(), workspace).replace("\\", "/").rstrip("/")
         if not alias or not raw_path:
             print("Warning: mergeSubfolderDocs entries must use non-empty alias and path: {}".format(item))
+            continue
+
+        alias_star_count = alias.count("*")
+        path_star_count = raw_path.count("*")
+        if alias_star_count or path_star_count:
+            if alias != "*" or path_star_count != 1:
+                print(
+                    "Warning: mergeSubfolderDocs wildcard entries must use '*' for alias and once in path: {}".format(
+                        item
+                    )
+                )
+                continue
+            prefix, _, suffix = raw_path.partition("*")
+            if (prefix and not prefix.endswith("/")) or (suffix and not suffix.startswith("/")):
+                print(
+                    "Warning: mergeSubfolderDocs wildcard path must use '*' as a full path segment: {}".format(
+                        item
+                    )
+                )
+                continue
+            parent_raw = prefix.rstrip("/")
+            parent_abs = parent_raw if os.path.isabs(parent_raw) else os.path.join(workspace, parent_raw)
+            parent_abs = os.path.normpath(parent_abs)
+            if not os.path.isdir(parent_abs):
+                print(
+                    "Warning: mergeSubfolderDocs path does not exist or is not a directory; skipping: {}".format(
+                        raw_path
+                    )
+                )
+                continue
+            suffix_rel = suffix.lstrip("/")
+            for child_name in sorted(os.listdir(parent_abs), key=lambda name: name.encode("utf-8")):
+                if child_name.startswith("."):
+                    continue
+                child_dir = os.path.join(parent_abs, child_name)
+                if not os.path.isdir(child_dir):
+                    continue
+                candidate_abs = (
+                    os.path.normpath(os.path.join(child_dir, suffix_rel)) if suffix_rel else child_dir
+                )
+                if os.path.isdir(candidate_abs):
+                    entries.append((child_name, candidate_abs))
             continue
 
         abs_path = raw_path if os.path.isabs(raw_path) else os.path.join(workspace, raw_path)
