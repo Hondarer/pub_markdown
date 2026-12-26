@@ -72,6 +72,9 @@ function mermaidDriver() {
     '    if (typeof requestAnimationFrame === "function") { rafId = requestAnimationFrame(finish); } else { finish(); }',
     '  });',
     '}',
+    // 明るい画面の配色は、Word 用の図 (pandoc-filters/mermaid.lua) の -t と揃える。
+    // look と layout は指定せず、Mermaid の図の種類ごとの既定に任せる。
+    // see: https://github.com/mermaid-js/mermaid/blob/mermaid%4012.4.1/docs/config/theming.md
     'window.addEventListener("message", function (event) {',
     '  if (event.source !== parent) { return; }',
     '  var data = event.data;',
@@ -80,7 +83,7 @@ function mermaidDriver() {
     '    host.replaceChildren();',
     '    window.mermaid.initialize({',
     '      startOnLoad: false,',
-    '      theme: data.dark ? "dark" : "default",',
+    '      theme: data.dark ? "redux-dark-color" : "redux-color",',
     '      securityLevel: "loose",',
     '      htmlLabels: !data.portable',
     '    });',

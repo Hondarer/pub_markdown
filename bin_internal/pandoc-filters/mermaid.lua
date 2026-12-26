@@ -177,6 +177,11 @@ end
 -- NOTE: Microsoft Word では、最初のフォント以外は評価されない
 local mermaid_svg_font_family = "\'Segoe UI\', Meiryo, \'Hiragino Sans\', \'Hiragino Kaku Gothic ProN\', sans-serif"
 
+-- 配色。bin_internal/build-browser-assets.js の明るい画面の配色と揃える。
+-- look と layout は指定せず、Mermaid の図の種類ごとの既定に任せる。
+-- see: https://github.com/mermaid-js/mermaid/blob/mermaid%4012.4.1/docs/config/theming.md
+local MERMAID_THEME = "redux-color"
+
 -- docx 出力時の SVG → PNG 変換 DPI
 -- rsvg-convert.js の計算式: scale = max(dpiX, dpiY) * 1.5 / 96
 -- DPI 120 → scale = 1.875 → 実効 180 DPI
@@ -336,11 +341,11 @@ return {
                 -- Generating single mermaid chart
                 -- -ms-high-contrast-adjust is in the process of being deprecated. Please see https://blogs.windows.com/msedgedev/2024/04/29/deprecating-ms-high-contrast/ for tips on updating to the new Forced Colors Mode standard.
                 -- [@zenuml/core] Store is a function and is not initiated in 1 second.
-                --io.stderr:write(string.format("cd \"%s\" && \"%s\" -i %s -o %s -b transparent | grep -v -E \"Generating|deprecated|Store is a function\"\n", _work_dir, utf8_to_active_cp(MMDC_CMD), mmd_filename, svg_filename))
+                --io.stderr:write(string.format("cd \"%s\" && \"%s\" -i %s -o %s -t %s -b transparent | grep -v -E \"Generating|deprecated|Store is a function\"\n", _work_dir, utf8_to_active_cp(MMDC_CMD), mmd_filename, svg_filename, MERMAID_THEME))
                 -- Windows では作業先が別ドライブにあると、cd だけではカレント ドライブが変わらない。
                 -- see: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cd
                 local cd_command = package.config:sub(1, 1) == '\\' and "cd /d" or "cd"
-                os.execute(string.format("%s \"%s\" && \"%s\" -i %s -o %s -b transparent | grep -v -E \"Generating|deprecated|Store is a function\"", cd_command, _work_dir, utf8_to_active_cp(MMDC_CMD), mmd_filename, svg_filename))
+                os.execute(string.format("%s \"%s\" && \"%s\" -i %s -o %s -t %s -b transparent | grep -v -E \"Generating|deprecated|Store is a function\"", cd_command, _work_dir, utf8_to_active_cp(MMDC_CMD), mmd_filename, svg_filename, MERMAID_THEME))
 
                 -- SVG にパッチを適用する
                 -- Mermaid はサイズ指定を 100% で出力するため、SVG の viewBox を取得して width / height を上書きする。

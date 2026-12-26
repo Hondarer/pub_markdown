@@ -154,6 +154,7 @@ puppeteer.launch(buildLaunchOptions())
 
 - `-i <input.mmd>`: 入力ファイル (Mermaid ダイアグラム コード)
 - `-o <output.svg>`: 出力ファイル (SVG)
+- `-t redux-color`: 配色 (既定値: redux-color)
 - `-b transparent`: 背景色 (既定値: white)
 
 Mermaid ライブラリの検出:

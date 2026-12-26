@@ -748,7 +748,8 @@ async function measureDiagram(page, url) {
   const portable = await page.evaluate(() => window.docsfwDiagramTools.renderSvg(
     document.querySelector('.docsfw-mermaid'), 'default'));
   assert(!/foreignObject/i.test(portable), portable.slice(0, 300));
-  assert(portable.includes('日本語の長いラベル'));
+  // 折り返したラベルは行ごとの tspan に分かれるため、タグを除いた文字列で確かめる。
+  assert(portable.replace(/<[^>]*>/g, '').includes('日本語の長いラベル'), portable.slice(0, 300));
   const parent = await page.evaluate(() => typeof window.mermaid);
   assert.equal(parent, 'undefined');
   console.log('mermaid measurement and portable svg: passed ' + url);
@@ -1120,7 +1121,7 @@ async function runTests() {
   const server = http.createServer((req, res) => {
     const file = path.join(output, decodeURIComponent(req.url.split('?')[0]));
     if (!file.startsWith(output + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
-    res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html');
+    res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.svg') ? 'image/svg+xml' : 'text/html');
     fs.createReadStream(file).pipe(res);
   });
   try {

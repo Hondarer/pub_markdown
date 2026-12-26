@@ -97,14 +97,49 @@ HTML 出力では `.mmd` / `.svg` / `.png` は生成しません。発行処理�
 ### Mermaid-CLI 実行
 
 ```lua
-os.execute(string.format("cd %s && \"%s\" -i %s -o %s -b transparent | grep -v -E \"Generating|deprecated|Store is a function\"", 
-    _resource_dir, _root_dir .. MMDC_CMD, _mmd_filename, _image_filename))
+os.execute(string.format("cd %s && \"%s\" -i %s -o %s -t %s -b transparent | grep -v -E \"Generating|deprecated|Store is a function\"", 
+    _resource_dir, _root_dir .. MMDC_CMD, _mmd_filename, _image_filename, MERMAID_THEME))
 ```
 
 - 一時的な `.mmd` ファイルを作成
 - mmdc (mermaid-cli) を実行して SVG を生成
+- 配色に `redux-color` を指定 (`-t`)
 - 背景を透明に設定 (`-b transparent`)
 - 不要な出力メッセージをフィルタリング
+
+### 配色と見た目
+
+Word 用の図は、明るい画面の図と同じ配色で描きます。
+
+Table: Mermaid の配色の指定箇所
+
+| 出力 | 配色 | 指定箇所 |
+|---|---|---|
+| 画面 (ライト テーマ) | `redux-color` | `bin_internal/build-browser-assets.js` |
+| 画面 (ダーク テーマ) | `redux-dark-color` | `bin_internal/build-browser-assets.js` |
+| Word | `redux-color` | `bin_internal/pandoc-filters/mermaid.lua` の `MERMAID_THEME` |
+
+`mermaid.lua` は `-t` で配色を渡します。`mmdc` と `mmdc-reuse.js` のどちらで描いても、同じ配色になります。
+
+配色を変える場合は、両方のファイルを揃えて変更します。画面側の指定は、静的発行と動的発行の両方に適用されます。
+
+線と箱の見た目 (`look`) と配置の方式 (`layout`) は指定せず、Mermaid の既定に任せます。既定は図の種類によって異なります。
+
+Table: Mermaid 12 の既定の見た目と配置
+
+| 図の種類 | `look` | `layout` |
+|---|---|---|
+| flowchart、class、state、ER、requirement、usecase、agentflow | `neo` | ELK |
+| swimlane | `neo` | swimlane 専用の配置 |
+| sequence、venn | `neo` | 図の種類に固有の配置 |
+| mindmap | `classic` | cose-bilkent |
+| その他 | `classic` | 図の種類に固有の配置 |
+
+図のソースの frontmatter に `config` を書くと、その図だけ `theme`、`look`、`layout` を変更できます。
+
+ELK は `mermaid` のパッケージに含まれており、別のパッケージの登録は不要です。
+
+既定の一覧は [Mermaid 12 の Theme Configuration](https://github.com/mermaid-js/mermaid/blob/mermaid%4012.4.1/docs/config/theming.md) と [Layouts](https://github.com/mermaid-js/mermaid/blob/mermaid%4012.4.1/docs/config/layouts.md) を参照してください。
 
 ### 並列発行時の資産共有
 

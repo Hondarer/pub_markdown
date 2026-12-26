@@ -93,6 +93,10 @@ defer 実行中の `interactive` はイベント完了と区別し、navigation 
 保存用に明示したテーマはまとめずに残します。  
 開始後の再 scan は、この開始条件を再度待ちません。
 
+Mermaid の配色は、ライトでは `redux-color`、ダークでは `redux-dark-color` です。  
+線と箱の見た目と配置の方式は、Mermaid の既定に任せます。詳細は [配色と見た目](mermaid.md#配色と見た目) を参照してください。  
+Mermaid 12 は ES2024 に対応したブラウザーを必要とし、Safari では 17.4 以降が対象です。
+
 Mermaid は SVG の viewBox に基づいて表示寸法を 0.875 倍に補正します。  
 PlantUML は線幅が viewBox の外へはみ出さないよう、描画後に viewBox をわずかに広げます。  
 ダウンロードと画像コピーではページの配色にかかわらずライト テーマで描画します。  

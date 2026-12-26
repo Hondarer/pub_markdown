@@ -6,7 +6,7 @@
  * ブラウザの起動コストを削減する。
  *
  * 使い方:
- *   node mmdc-reuse.js -i <input.mmd> -o <output.svg> [-b transparent]
+ *   node mmdc-reuse.js -i <input.mmd> -o <output.svg> [-t redux-color] [-b transparent]
  *
  * 環境変数:
  *   PUB_MARKDOWN_BROWSER_WS_FILE - 共有ブラウザの WebSocket エンドポイントファイルパス
@@ -18,12 +18,12 @@ const minimist  = require('minimist');
 const { buildBrowserLaunchOptions } = require('./browser-launch-options');
 
 const argv = minimist(process.argv.slice(2), {
-  string: ['i', 'o', 'b'],
-  default: { b: 'white' }
+  string: ['i', 'o', 't', 'b'],
+  default: { t: 'redux-color', b: 'white' }
 });
 
 if (!argv.i || !argv.o) {
-  console.error('Usage: node mmdc-reuse.js -i <input.mmd> -o <output.svg> [-b transparent]');
+  console.error('Usage: node mmdc-reuse.js -i <input.mmd> -o <output.svg> [-t redux-color] [-b transparent]');
   process.exit(1);
 }
 
@@ -96,16 +96,16 @@ async function getBrowser() {
     await page.addScriptTag({ path: mermaidBundlePath });
 
     // Mermaid でダイアグラムをレンダリング
-    const svgContent = await page.evaluate(async (code) => {
+    const svgContent = await page.evaluate(async (code, theme) => {
       /* global mermaid */
       mermaid.initialize({
         startOnLoad: false,
-        theme: 'default',
+        theme,
         securityLevel: 'loose',
       });
       const { svg } = await mermaid.render('mermaid-diagram', code);
       return svg;
-    }, diagramCode);
+    }, diagramCode, argv.t);
 
     // SVG を出力ファイルに書き込み
     fs.writeFileSync(outputFile, svgContent, 'utf8');
