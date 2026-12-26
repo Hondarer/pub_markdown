@@ -3,6 +3,10 @@ mkdocs>=1.6.1,<2.0.0
 # 独自の theme/partials はこの版のテンプレートを基にしています。
 mkdocs-material==9.8.3
 markdown-callouts>=0.4.0,<0.5.0
-pymdown-extensions>=11.0.2,<12.0.0
+# ==強調== の解釈が 12.0 と 14.0 で変わるため、発行結果が揃う 14 系に限ります。
+# see: https://facelessuser.github.io/pymdown-extensions/about/changelog/
+pymdown-extensions>=14.0.1,<15.0.0
 mkdocs-awesome-nav>=3.3.0,<4.0.0
-watchdog>=6.0.0,<7.0.0
+# 監視に使う PollingObserver と通知の処理は、6 系と 7 系で共通です。
+# see: https://github.com/gorakhargosh/watchdog/blob/v7.1.1/changelog.rst
+watchdog>=6.0.0,<8.0.0

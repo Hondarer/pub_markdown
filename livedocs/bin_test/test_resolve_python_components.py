@@ -73,7 +73,7 @@ class ResolverTest(unittest.TestCase):
             self.assertEqual(resolver.select_python(self.venv, ensure=True), str(python))
         command = run.call_args.args[0]
         self.assertEqual(command[:4], [str(python), "-m", "pip", "install"])
-        self.assertEqual(command[-1], "watchdog==6.0.0")
+        self.assertEqual(command[-1], "watchdog==7.1.1")
         self.assertIn("--no-user", command)
         self.assertIn(str(resolver.HOME / "requirements-compatible.txt"), command)
         self.assertNotIn("-r", command)
@@ -115,8 +115,22 @@ class ResolverTest(unittest.TestCase):
     def test_compatible_newer_versions_are_adopted(self):
         newer = copy.deepcopy(self.complete)
         newer["packages"]["mkdocs"]["version"] = "1.7.0"
-        newer["packages"]["watchdog"]["version"] = "6.1.0"
+        newer["packages"]["watchdog"]["version"] = "7.2.0"
         self.assertEqual(resolver.missing_packages(newer, self.compatible), [])
+
+    def test_watchdog_6_is_adopted_and_8_is_not(self):
+        for version, expected in [("5.0.3", ["watchdog"]), ("6.0.0", []), ("7.1.1", []), ("8.0.0", ["watchdog"])]:
+            with self.subTest(version=version):
+                state = copy.deepcopy(self.complete)
+                state["packages"]["watchdog"]["version"] = version
+                self.assertEqual(resolver.missing_packages(state, self.compatible), expected)
+
+    def test_pymdown_extensions_other_major_versions_are_not_adopted(self):
+        for version, expected in [("11.0.2", False), ("13.1.2", False), ("14.0.1", True), ("15.0", False)]:
+            with self.subTest(version=version):
+                state = copy.deepcopy(self.complete)
+                state["packages"]["pymdown-extensions"]["version"] = version
+                self.assertEqual(resolver.missing_packages(state, self.compatible) == [], expected)
 
     def test_version_boundaries_and_non_stable_versions(self):
         for version, expected in [("1.6.0", False), ("1.6.1", True), ("1.6.1.0", True),

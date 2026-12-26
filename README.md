@@ -19,7 +19,7 @@ Pandoc による静的発行と、MkDocs による動的発行の 2 本の発行
 - [PlantUML](https://marketplace.visualstudio.com/items?itemName=jebbs.plantuml)
 - [pandoc](https://github.com/jgm/pandoc)
 - node.js
-- Python 3.11 以降 (動的発行に使用します)
+- Python 3.11.5 以降 (動的発行に使用します)
 
 ### オプション
 

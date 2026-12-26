@@ -14,6 +14,16 @@
 MkDocs Material は `9.8.3` に固定します。  
 独自の `theme/partials/` がこの版のテンプレートを基にしているため、許容する版を広げる場合はテンプレートと関連テストを確認します。
 
+pymdown-extensions は 14 系に限ります。  
+`==強調==` の解釈が 12.0 と 14.0 で変わり、ほかの系列では同じ Markdown から異なる HTML ができるためです。  
+変更の内容は [pymdown-extensions の変更履歴](https://facelessuser.github.io/pymdown-extensions/about/changelog/) を参照してください。  
+14 系は Python 3.11.5 以降を必要とします。
+
+watchdog は 6 系と 7 系を許します。  
+動的発行は `PollingObserver` と、内容の変更、作成、削除、移動の通知だけを使います。これらの使い方は両方の系列で共通です。  
+7.0 で変わったパターンの照合は使いません。権限や属性だけの変更は、7 系では内容の変更とは別の通知になります。  
+変更の内容は [watchdog の変更履歴](https://github.com/gorakhargosh/watchdog/blob/v7.1.1/changelog.rst) を参照してください。
+
 Table: 静的発行と動的発行の依存を採用する条件
 
 | 項目 | Pandoc の Node.js 依存 | MkDocs の Python 依存 |
@@ -35,7 +45,8 @@ Table: 静的発行と動的発行の依存を採用する条件
 システム側で全依存が揃っている場合は、既存 venv があってもシステム Python を使用します。  
 不足がある場合は、`--system-site-packages` 付きの venv を使用します。  
 従来の独立した venv は、導入済みパッケージを保持してシステム側への参照を有効にします。  
-venv 内のパッケージがシステム側より優先されるため、venv の依存も確認します。
+venv 内のパッケージがシステム側より優先されるため、venv の依存も確認します。  
+Windows の埋め込み版のように `venv` モジュールを持たない Python では補完できないため、全依存をシステム側に揃えてください。
 
 一部不足する場合は、そのパッケージの固定版だけを pip に指定します。  
 全部不足する場合は `requirements.txt` 全体を指定します。  
