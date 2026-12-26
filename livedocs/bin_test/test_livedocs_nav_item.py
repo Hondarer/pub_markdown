@@ -19,7 +19,7 @@ from vendor_assets import MKDOCS_DIR  # noqa: E402
 # 取り込み元の mkdocs-material のバージョンと、そのときの partials/nav-item.html。
 # 上流が変わったら、差分を確認して theme/partials/nav-item.html へ取り込み直し、
 # ここの値を更新する。
-UPSTREAM_MATERIAL_VERSION = "9.7.7"
+UPSTREAM_MATERIAL_VERSION = "9.8.3"
 UPSTREAM_NAV_ITEM_SHA256 = "89895208f22d68ce405a4bcb6649b9150eba5bbb04663a6cb3f93f02daf1d2f7"
 
 OVERRIDE_NAV_ITEM = os.path.join(MKDOCS_DIR, "theme", "partials", "nav-item.html")

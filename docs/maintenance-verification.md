@@ -38,15 +38,16 @@ DOCX のオプションは `--docxOutput=` です。
 ## Pandoc の版を上げる場合
 
 数式の指定は `bin_internal/pandoc-defaults/` の defaults ファイルで行います。  
-CLI の `--mathjax` は Pandoc 3.11 で非推奨となり、変換のたびに警告が出るため使用しません。  
-置き換え先の `--math-method` と defaults キー `math-method` は Pandoc 3.9 が解釈できないため、両方の版が解釈できる `html-math-method` を使います。
+CLI の `--mathjax` は Pandoc 3.11 以降で非推奨であり、変換のたびに警告が出るため使用しません。  
+置き換え先の `--math-method` と defaults キー `math-method` は Pandoc 3.9 が解釈できないため、どの版も解釈できる `html-math-method` を使います。
 
 MathJax の URL は `bin_internal/pandoc-defaults/math-mathjax.yaml` で MathJax 3 に固定します。  
-URL を省略すると、読み込む MathJax が Pandoc 3.9 では 3、Pandoc 3.11 では 4 になり、動的発行 (`livedocs/mkdocs.yml.in`) と版がずれます。
+URL を省略すると、読み込む MathJax が Pandoc 3.9 では 3、Pandoc 3.11 以降では 4 になり、動的発行 (`livedocs/mkdocs.yml.in`) と版がずれます。
 
-数式方法の既定は Pandoc 3.11 で `mathml` へ変わります。  
+数式方法の既定は、Pandoc 3.11 以降では `mathml` です。  
 `mathLatexEnable: false` のときも `bin_internal/pandoc-defaults/math-plain.yaml` で `plain` を明示し、Pandoc 3.9 と同じ出力を保ちます。
 
 pandoc-crossref は Pandoc の版に合わせた実行ファイルが必要です。  
 版が異なると `pandoc-crossref was compiled with pandoc ...` の警告が出ます。  
-Pandoc 3.11 に対しては pandoc-crossref 0.3.25 を使用します。
+内部のデータ形式の版 (pandoc-types) も異なる場合は、`Incompatible API versions` のエラーで変換が失敗します。  
+Pandoc 3.15 に対しては pandoc-crossref 0.3.27 を使用します。

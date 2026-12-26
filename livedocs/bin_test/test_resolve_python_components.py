@@ -109,7 +109,7 @@ class ResolverTest(unittest.TestCase):
 
     def test_material_other_version_is_not_adopted(self):
         incompatible = copy.deepcopy(self.complete)
-        incompatible["packages"]["mkdocs-material"]["version"] = "9.7.8"
+        incompatible["packages"]["mkdocs-material"]["version"] = "9.8.4"
         self.assertEqual(resolver.missing_packages(incompatible, self.compatible), ["mkdocs-material"])
 
     def test_compatible_newer_versions_are_adopted(self):

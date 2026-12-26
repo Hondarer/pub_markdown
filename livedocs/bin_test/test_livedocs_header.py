@@ -19,7 +19,7 @@ from vendor_assets import MKDOCS_DIR  # noqa: E402
 # 取り込み元の mkdocs-material のバージョンと、そのときの partials/header.html。
 # 上流が変わったら、差分を確認して theme/partials/header.html へ取り込み直し、
 # ここの値を更新する。
-UPSTREAM_MATERIAL_VERSION = "9.7.7"
+UPSTREAM_MATERIAL_VERSION = "9.8.3"
 UPSTREAM_HEADER_SHA256 = "8cf3fb15bcf969ff596649616fd99366b3c31c08d57a86d05308efc16d8fa75f"
 
 OVERRIDE_HEADER = os.path.join(MKDOCS_DIR, "theme", "partials", "header.html")

@@ -10,7 +10,7 @@ docx 出力と、2 言語を一度に出す 4 バリアントは静的発行だ�
 
 ## 前提
 
-- Python 3.9 以降
+- Python 3.11 以降
 - Node.js。`@plantuml/core` と `mermaid` は `bin_internal/resolve-node-components.js` が解決します。未配置ならオンデマンドで導入します。詳細は [Node コンポーネント](../docs/node-components.md) を参照してください。
 
 ## 使用方法

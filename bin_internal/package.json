@@ -4,11 +4,11 @@
   "description": "Modules for pub_markdown",
   "dependencies": {
     "@mermaid-js/mermaid-cli": "^11.17.0",
-    "@plantuml/core": "^1.2026.8",
+    "@plantuml/core": "^1.2026.10",
     "minimist": "^1.2.8",
     "minisearch": "7.2.0",
-    "puppeteer": "^25.11.0",
-    "sharp": "^0.35.4",
+    "puppeteer": "^25.19.0",
+    "sharp": "^0.35.6",
     "widdershins": "^4.0.1"
   },
   "overrides": {

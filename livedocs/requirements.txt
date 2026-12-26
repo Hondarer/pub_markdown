@@ -3,7 +3,7 @@
 # 既存環境の採用範囲は requirements-compatible.txt に置きます。
 # 導入手順は README.md を参照してください。
 mkdocs==1.6.1
-mkdocs-material==9.7.7
+mkdocs-material==9.8.3
 markdown-callouts==0.4.0
 pymdown-extensions==11.0.2
 mkdocs-awesome-nav==3.3.0

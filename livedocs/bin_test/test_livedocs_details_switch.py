@@ -16,7 +16,7 @@ sys.path.insert(0, BIN_DIR)
 # 取り込み元の mkdocs-material のバージョンと、そのときの partials/nav.html。
 # 上流が変わったら、差分を確認して theme/partials/nav.html へ取り込み直し、
 # ここの値を更新する。
-UPSTREAM_MATERIAL_VERSION = "9.7.7"
+UPSTREAM_MATERIAL_VERSION = "9.8.3"
 UPSTREAM_NAV_SHA256 = "af33f6e032f632eb055c365eb5f1a975bf8456152fa768e69a1aad6d470b843f"
 
 OVERRIDE_NAV = os.path.join(THEME_DIR, "partials", "nav.html")

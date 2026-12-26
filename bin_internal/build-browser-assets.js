@@ -149,7 +149,7 @@ function writePlantumlFrame(sourceDir, outputDir) {
   const engineSource = fs.readFileSync(path.join(sourceDir, 'plantuml.js'));
   // 先読みしたアイコンも内部ローダーの完了表へ登録しないと、同名ファイルを再取得する。
   // 更新時に黙って file:// 対応を失わないよう、利用する内部契約を検査する。
-  // see: https://unpkg.com/@plantuml/core@1.2026.7/plantuml.js
+  // see: https://unpkg.com/@plantuml/core@1.2026.10/plantuml.js
   if (!engineSource.includes('__pl_script_state')) {
     throw new Error('@plantuml/core のローダー契約が変わりました。アイコンの埋め込み処理を確認してください。');
   }
