@@ -11,6 +11,7 @@ from table_caption_position import prepare_for_pandoc, relocate_table_captions  
 TABLE = "| a |\n|---|\n| 1 |"
 QTABLE = "> | a |\n> |---|\n> | 1 |"
 QTABLE2 = "> | b |\n> |---|\n> | 2 |"
+GRID_TABLE = "+---+---+\n| a | b |\n+===+===+\n| 1 | 2 |\n+---+---+"
 
 
 class PrepareForPandocTest(unittest.TestCase):
@@ -60,6 +61,18 @@ class PrepareForPandocTest(unittest.TestCase):
         out, warnings = prepare_for_pandoc(text)
         self.assertEqual(out, text)
         self.assertEqual(warnings, [])
+
+    def test_caption_before_grid_table_warns_and_stays(self):
+        out, warnings = prepare_for_pandoc(f"Table: Cap\n\n{GRID_TABLE}\n\n後の段落\n")
+        self.assertEqual(out, f"Table\\: Cap\n\n{GRID_TABLE}\n\n後の段落\n")
+        self.assertEqual(len(warnings), 1)
+        self.assertTrue(warnings[0].startswith("1 行目: 'Table:' 行の直後に表がありません"))
+
+    def test_caption_after_grid_table_is_not_relocated(self):
+        for migrate in (False, True):
+            with self.subTest(migrate=migrate):
+                text = f"{GRID_TABLE}\n\nTable: Late\n"
+                self.assertEqual(relocate_table_captions(text, "markdown", migrate=migrate), (text, []))
 
 
 class BlockquoteTest(unittest.TestCase):

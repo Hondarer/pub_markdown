@@ -1,5 +1,6 @@
 'use strict';
 
+// 実行: node bin_test/test_html_diagrams_browser.js (docsfw ルートから)。
 // 局所生成した HTML を Edge / Chrome で開き、実エンジンと再描画競合を検証する。
 const assert = require('assert/strict');
 const fs = require('fs');
@@ -8,10 +9,12 @@ const path = require('path');
 const http = require('http');
 const { pathToFileURL } = require('url');
 const { execFileSync } = require('child_process');
-const puppeteer = require('puppeteer');
-const { buildBrowserAssets } = require('./build-browser-assets');
-const { buildBrowserLaunchOptions } = require('./browser-launch-options');
+const { buildBrowserAssets } = require('../bin_internal/build-browser-assets');
+const { buildBrowserLaunchOptions } = require('../bin_internal/browser-launch-options');
 const root = path.resolve(__dirname, '..');
+const resolved = JSON.parse(execFileSync(process.execPath,
+  [path.join(root, 'bin_internal/resolve-node-components.js')], { encoding: 'utf8' }));
+const puppeteer = require(resolved.paths.puppeteer);
 const diagramsScript = path.join(root, 'styles/browser/docsfw-diagrams.js');
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'docsfw-diagrams-'));
 const downloads = path.join(output, 'downloads');
@@ -130,7 +133,6 @@ function generate() {
     fs.writeFileSync(path.join(output, name + '.drawio.svg'),
       '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="60" viewBox="0 0 ' + width + ' 60"><rect width="100%" height="100%" fill="lightblue"/></svg>');
   }
-  const resolved = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'resolve-node-components.js')], { encoding: 'utf8' }));
   buildBrowserAssets(resolved.paths.plantumlCore, assets, resolved.paths.mermaidJs);
   for (const name of ['html-style.css', 'docsfw-ui.css', 'docsfw-nav.js']) {
     fs.copyFileSync(path.join(root, 'styles/html', name), path.join(assets, name));
@@ -153,7 +155,7 @@ function generate() {
       '-c', 'assets/html-style.css', '-M', 'mermaid-js=assets/docsfw-mermaid-frame.html',
       '-M', 'docsfw-ui-enable=true', '-M', 'search-base=assets/'];
     for (const filter of ['codeblock-caption-line', 'plantuml', 'mermaid', 'admonition', 'html-browser']) {
-      args.push('--lua-filter', path.join(__dirname, 'pandoc-filters', filter + '.lua'));
+      args.push('--lua-filter', path.join(root, 'bin_internal/pandoc-filters', filter + '.lua'));
     }
     if (embed) { args.push('--embed-resources', '-M', 'docsfw-embed-frames=true'); }
     args.push('-o', filename);
@@ -231,6 +233,27 @@ async function settled(page) {
   });
 }
 
+/* Salt 図が、エラーではなく図として描かれ、文字を画面の背景と見分けられることを確かめる。 */
+async function assertSalt(page, label) {
+  const salt = await page.evaluate(() => {
+    const block = [...document.querySelectorAll('.docsfw-plantuml')]
+      .find(node => node.dataset.docsfwSource.includes('@startsalt'));
+    const text = [...block.querySelectorAll(':scope > svg text')].find(node => node.textContent.trim() === 'OK');
+    const brightness = color => {
+      const [red, green, blue] = color.match(/[\d.]+/g).map(Number);
+      return (red * 299 + green * 587 + blue * 114) / 1000;
+    };
+    return {
+      error: block.classList.contains('docsfw-diagram--error'),
+      width: text ? text.getBoundingClientRect().width : 0,
+      text: text ? brightness(getComputedStyle(text).fill) : null,
+      background: brightness(getComputedStyle(document.body).backgroundColor),
+    };
+  });
+  assert(!salt.error && salt.width > 0, label + ' ' + JSON.stringify(salt));
+  assert(Math.abs(salt.text - salt.background) > 125, label + ' ' + JSON.stringify(salt));
+}
+
 async function exercise(page, url, name) {
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
   await page.evaluateOnNewDocument(() => {
@@ -264,8 +287,8 @@ async function exercise(page, url, name) {
   assert(Math.abs(imageSizes[0].contentWidth - 120) < 1, JSON.stringify(imageSizes));
   assert(imageSizes[1].contentWidth < imageSizes[1].naturalWidth, JSON.stringify(imageSizes));
   const errors = await page.$$eval('.docsfw-diagram--error', nodes => nodes.map(el => el.textContent));
-  assert.equal(errors.length, 2, JSON.stringify(errors));
-  assert.equal(await page.$$eval('.docsfw-plantuml > svg', nodes => nodes.length), 3);
+  assert.equal(errors.length, 1, JSON.stringify(errors));
+  assert.equal(await page.$$eval('.docsfw-plantuml > svg', nodes => nodes.length), 4);
   page.off('request', recordModule);
   assert(moduleRequests.some(url => url.startsWith('blob:')), 'PlantUML module must load from a Blob URL');
   assert(!moduleRequests.some(url => url.startsWith('data:')), 'PlantUML must not import a data URL');
@@ -284,7 +307,9 @@ async function exercise(page, url, name) {
   });
   assert(measured.text.includes('開始'), name + ' ' + measured.text);
   assert(measured.width > 0 && measured.height > 0, JSON.stringify(measured));
-  assert(await page.$eval('.docsfw-diagram--error', el => el.textContent.includes('Salt')));
+  assert(await page.$eval('.docsfw-diagram--error', el => el.classList.contains('docsfw-mermaid') &&
+    el.textContent.includes('not a diagram')));
+  await assertSalt(page, name + ' light');
   assert.equal(await page.$$eval('.plantuml-figure .docsfw-diagram-toolbar', nodes => nodes.length), 1);
   assert.equal(await page.$$eval('.plantuml-figure .docsfw-diagram-action', nodes => nodes.length), 3);
   const captionedWidths = await page.evaluate(async () => {
@@ -326,6 +351,7 @@ async function exercise(page, url, name) {
   await settled(page);
   const dark = await page.$eval('.docsfw-plantuml > svg', svg => svg.outerHTML);
   assert.notEqual(light, dark);
+  await assertSalt(page, name + ' dark');
   assert.equal(await page.$eval('body', el => getComputedStyle(el).backgroundColor), 'rgb(30, 33, 41)');
   assert.equal(await page.$eval('body', el => el.dataset.mdColorScheme), 'slate');
   await page.screenshot({ path: path.join(output, name + '-dark.png'), fullPage: true });
@@ -1097,14 +1123,11 @@ async function parentResponsiveness(page, base) {
 }
 
 async function runTests() {
-  console.log('Artifacts: ' + output);
   generate();
-  const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || (process.platform === 'win32' ?
-    ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync) : undefined);
   // 既定と個別のコンテキストで、利用者のダウンロード フォルダーへ保存しない。
   // see: https://pptr.dev/api/puppeteer.downloadbehavior
   const launch = () => puppeteer.launch(buildBrowserLaunchOptions({
-    headless: true, executablePath, downloadBehavior,
+    headless: true, executablePath: process.env.PUPPETEER_EXECUTABLE_PATH, args: ['--no-sandbox'], downloadBehavior,
   }));
   const clipBrowser = await launch();
   try {
@@ -1168,9 +1191,21 @@ async function main() {
   try {
     await runTests();
   } finally {
-    // HTML とスクリーンショットは残し、ダウンロード ファイルだけ削除する。
+    // 失敗時に残すのは HTML とスクリーンショットだけにし、ダウンロード ファイルは常に削除する。
     fs.rmSync(downloads, { recursive: true, force: true });
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+// 合格したら一時ファイルを消す。失敗したら残し、場所を表示する。
+// DOCSFW_TEST_KEEP_ARTIFACTS=1 を指定すると、合格しても残す。画面の画像を目で確かめるときに使う。
+main().then(() => {
+  if (process.env.DOCSFW_TEST_KEEP_ARTIFACTS === '1') {
+    console.log('Artifacts: ' + output);
+  } else {
+    fs.rmSync(output, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}).catch(error => {
+  console.error(error);
+  console.error('Artifacts: ' + output);
+  process.exitCode = 1;
+});

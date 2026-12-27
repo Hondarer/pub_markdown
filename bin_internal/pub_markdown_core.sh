@@ -1127,9 +1127,6 @@ if [[ "$mathLatexEnable" == "" ]]; then
     mathLatexEnable="true"
 fi
 
-# markExtension: Pandoc 入力拡張。==text== を <mark> / docx 黄色ハイライトとして認識させる (HTML/docx 共通)
-markExtension="+mark"
-
 # 数式サポート (LaTeX 書式) 関連オプションの組み立て
 # mathExtension: Pandoc 入力拡張。\[...\] \(...\) 書式の LaTeX 数式を認識させる (HTML/docx 共通)
 # math_method_args: 数式の出力方法を指定する Pandoc defaults ファイル (HTML のみ)
@@ -1141,6 +1138,12 @@ if [[ "$mathLatexEnable" == "true" ]]; then
     mathExtension="+tex_math_single_backslash"
     math_method_args=(--defaults="${SCRIPT_DIR}/pandoc-defaults/math-mathjax.yaml")
 fi
+
+# pandocInputFormat: Pandoc の入力形式。Markdown を変換するすべての呼び出しで共通に使う。
+#   +mark: ==text== を <mark> / docx 黄色ハイライトとして認識させる。
+#   -grid_tables-simple_tables-multiline_tables: 縦棒で列を区切らない表を無効にする。
+#   動的発行 (MkDocs) はこの 3 種類を表にしないため、静的発行の結果をそろえる。
+pandocInputFormat="markdown+hard_line_breaks+mark-grid_tables-simple_tables-multiline_tables${mathExtension}"
 
 # 設定ファイルに autoSetDate が指定されなかった場合の値を true にする
 if [[ "$autoSetDate" == "" ]]; then
@@ -2320,7 +2323,7 @@ while ((${#_pending_files[@]} > 0)); do
                     _pm_pandoc_stderr=$(mktemp)
                     echo "${openapi_md}" | \
                         python3 "${SCRIPT_DIR}/table-caption-preprocess.py" "${file#${workspaceFolder}/}" | \
-                        "$PANDOC" -s "${html_toc_args[@]}" --shift-heading-level-by=-1 -N --eol=lf --metadata title="$openapi_md_title" --metadata "lang=${langElement}" --metadata "docsfw-site-name=${siteName}" --metadata "docsfw-variant=${langElement}${details_suffix}" "${navigation_link_metadata_args[@]}" "${logo_icon_metadata_args[@]}" "${ui_metadata_args[@]}" "${search_metadata_args[@]}" "${docx_link_metadata_args[@]}" "${details_link_metadata_args[@]}" "${doxygen_link_metadata_args[@]}" "${git_link_metadata_args[@]}" -f markdown+hard_line_breaks${markExtension}${mathExtension} \
+                        "$PANDOC" -s "${html_toc_args[@]}" --shift-heading-level-by=-1 -N --eol=lf --metadata title="$openapi_md_title" --metadata "lang=${langElement}" --metadata "docsfw-site-name=${siteName}" --metadata "docsfw-variant=${langElement}${details_suffix}" "${navigation_link_metadata_args[@]}" "${logo_icon_metadata_args[@]}" "${ui_metadata_args[@]}" "${search_metadata_args[@]}" "${docx_link_metadata_args[@]}" "${details_link_metadata_args[@]}" "${doxygen_link_metadata_args[@]}" "${git_link_metadata_args[@]}" -f "$pandocInputFormat" \
                             --lua-filter="${SCRIPT_DIR}/pandoc-filters/insert-toc.lua" \
                             --lua-filter="${SCRIPT_DIR}/pandoc-filters/set-meta.lua" \
                             --lua-filter="${SCRIPT_DIR}/pandoc-filters/reset-table-column-width.lua" \
@@ -2358,7 +2361,7 @@ while ((${#_pending_files[@]} > 0)); do
                         _pm_pandoc_stderr=$(mktemp)
                         echo "${openapi_md}" | \
                             python3 "${SCRIPT_DIR}/table-caption-preprocess.py" "${file#${workspaceFolder}/}" | \
-                            "$PANDOC" -s "${html_toc_args[@]}" --shift-heading-level-by=-1 -N --eol=lf --metadata title="$openapi_md_title" --metadata "lang=${langElement}" --metadata "docsfw-site-name=${siteName}" --metadata "docsfw-variant=${langElement}${details_suffix}" "${navigation_link_metadata_args[@]}" "${self_contain_logo_icon_metadata_args[@]}" "${self_contain_ui_metadata_args[@]}" "${self_contain_search_metadata_args[@]}" "${doxygen_link_metadata_args[@]}" -f markdown+hard_line_breaks${markExtension}${mathExtension} \
+                            "$PANDOC" -s "${html_toc_args[@]}" --shift-heading-level-by=-1 -N --eol=lf --metadata title="$openapi_md_title" --metadata "lang=${langElement}" --metadata "docsfw-site-name=${siteName}" --metadata "docsfw-variant=${langElement}${details_suffix}" "${navigation_link_metadata_args[@]}" "${self_contain_logo_icon_metadata_args[@]}" "${self_contain_ui_metadata_args[@]}" "${self_contain_search_metadata_args[@]}" "${doxygen_link_metadata_args[@]}" -f "$pandocInputFormat" \
                                 --lua-filter="${SCRIPT_DIR}/pandoc-filters/insert-toc.lua" \
                                 --lua-filter="${SCRIPT_DIR}/pandoc-filters/set-meta.lua" \
                                 --lua-filter="${SCRIPT_DIR}/pandoc-filters/reset-table-column-width.lua" \
@@ -2397,7 +2400,7 @@ while ((${#_pending_files[@]} > 0)); do
                         _pm_pandoc_stderr=$(mktemp)
                         echo "${openapi_md}" | \
                             python3 "${SCRIPT_DIR}/table-caption-preprocess.py" "${file#${workspaceFolder}/}" | \
-                            "$PANDOC" -s --shift-heading-level-by=-1 --eol=lf --metadata title="$openapi_md_title" -f markdown+hard_line_breaks${markExtension}${mathExtension} \
+                            "$PANDOC" -s --shift-heading-level-by=-1 --eol=lf --metadata title="$openapi_md_title" -f "$pandocInputFormat" \
                                 --lua-filter="${SCRIPT_DIR}/pandoc-filters/insert-toc.lua" \
                                 --lua-filter="${SCRIPT_DIR}/pandoc-filters/set-meta.lua" \
                                 --lua-filter="${SCRIPT_DIR}/pandoc-filters/reset-table-column-width.lua" \
@@ -2842,7 +2845,7 @@ while ((${#_pending_files[@]} > 0)); do
                 build_git_link_metadata_args "$file" "${workspaceFolder}/${pubRoot}/${langElement}${details_suffix}/${publish_file%.*}.html" "$up_dir"
                 echo "${md_body}" | \
                     python3 "${SCRIPT_DIR}/table-caption-preprocess.py" "${file#${workspaceFolder}/}" | \
-                    "$PANDOC" -s "${html_toc_args[@]}" --shift-heading-level-by=-1 -N --eol=lf --metadata title="$md_title" --metadata "lang=${langElement}" --metadata "docsfw-site-name=${siteName}" --metadata "docsfw-variant=${langElement}${details_suffix}" "${navigation_link_metadata_args[@]}" "${logo_icon_metadata_args[@]}" "${ui_metadata_args[@]}" "${search_metadata_args[@]}" "${docx_link_metadata_args[@]}" "${docx_download_name_metadata_args[@]}" "${details_link_metadata_args[@]}" "${doxygen_link_metadata_args[@]}" "${git_link_metadata_args[@]}" -f markdown+hard_line_breaks${markExtension}${mathExtension} \
+                    "$PANDOC" -s "${html_toc_args[@]}" --shift-heading-level-by=-1 -N --eol=lf --metadata title="$md_title" --metadata "lang=${langElement}" --metadata "docsfw-site-name=${siteName}" --metadata "docsfw-variant=${langElement}${details_suffix}" "${navigation_link_metadata_args[@]}" "${logo_icon_metadata_args[@]}" "${ui_metadata_args[@]}" "${search_metadata_args[@]}" "${docx_link_metadata_args[@]}" "${docx_download_name_metadata_args[@]}" "${details_link_metadata_args[@]}" "${doxygen_link_metadata_args[@]}" "${git_link_metadata_args[@]}" -f "$pandocInputFormat" \
                         "${defaults_metadata_file_args[@]}" \
                         --lua-filter="${SCRIPT_DIR}/pandoc-filters/insert-toc.lua" \
                         --lua-filter="${SCRIPT_DIR}/pandoc-filters/set-meta.lua" \
@@ -2884,7 +2887,7 @@ while ((${#_pending_files[@]} > 0)); do
                     _pm_pandoc_stderr=$(mktemp)
                     echo "${md_body}" | \
                         python3 "${SCRIPT_DIR}/table-caption-preprocess.py" "${file#${workspaceFolder}/}" | \
-                        "$PANDOC" -s "${html_toc_args[@]}" --shift-heading-level-by=-1 -N --eol=lf --metadata title="$md_title" --metadata "lang=${langElement}" --metadata "docsfw-site-name=${siteName}" --metadata "docsfw-variant=${langElement}${details_suffix}" "${navigation_link_metadata_args[@]}" "${self_contain_logo_icon_metadata_args[@]}" "${self_contain_ui_metadata_args[@]}" "${self_contain_search_metadata_args[@]}" "${doxygen_link_metadata_args[@]}" -f markdown+hard_line_breaks${markExtension}${mathExtension} \
+                        "$PANDOC" -s "${html_toc_args[@]}" --shift-heading-level-by=-1 -N --eol=lf --metadata title="$md_title" --metadata "lang=${langElement}" --metadata "docsfw-site-name=${siteName}" --metadata "docsfw-variant=${langElement}${details_suffix}" "${navigation_link_metadata_args[@]}" "${self_contain_logo_icon_metadata_args[@]}" "${self_contain_ui_metadata_args[@]}" "${self_contain_search_metadata_args[@]}" "${doxygen_link_metadata_args[@]}" -f "$pandocInputFormat" \
                             "${defaults_metadata_file_args[@]}" \
                             --lua-filter="${SCRIPT_DIR}/pandoc-filters/insert-toc.lua" \
                             --lua-filter="${SCRIPT_DIR}/pandoc-filters/set-meta.lua" \
@@ -2928,7 +2931,7 @@ while ((${#_pending_files[@]} > 0)); do
                     progress_log "DOCX 生成を開始しました file=${file#${workspaceFolder}/} lang=${langElement} details=${current_details}"
                     echo "${md_body}" | \
                         python3 "${SCRIPT_DIR}/table-caption-preprocess.py" "${file#${workspaceFolder}/}" | \
-                        "$PANDOC" -s --shift-heading-level-by=-1 --metadata shift-heading-level-by=-1 --eol=lf --metadata title="$md_title" -f markdown+hard_line_breaks${markExtension}${mathExtension} \
+                        "$PANDOC" -s --shift-heading-level-by=-1 --metadata shift-heading-level-by=-1 --eol=lf --metadata title="$md_title" -f "$pandocInputFormat" \
                             "${defaults_metadata_file_args[@]}" \
                             --lua-filter="${SCRIPT_DIR}/pandoc-filters/insert-toc.lua" \
                             --lua-filter="${SCRIPT_DIR}/pandoc-filters/set-meta.lua" \

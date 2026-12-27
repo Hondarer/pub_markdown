@@ -79,7 +79,9 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_div_format
   - pymdownx.tasklist:
       custom_checkbox: true
-  - pymdownx.mark
+  - pymdownx.mark:
+      # 約物、コード、リンクに接する == も強調として扱い、静的発行 (Pandoc) と同じ範囲に付ける。
+      punctuation: false
   - pymdownx.arithmatex:
       generic: true
 

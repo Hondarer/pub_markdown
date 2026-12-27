@@ -237,7 +237,6 @@ PlantUML の各図種のサンプルを示します。
 @enduml
 ```
 
-<!--
 ## Salt
 
 ```plantuml
@@ -250,11 +249,10 @@ PlantUML の各図種のサンプルを示します。
         ++ sample
         +++ plantuml-showcase.md
     }
-    [発行] [確認]
+    [発行] | [確認]
 }
 @endsalt
 ```
--->
 
 ## JSON
 

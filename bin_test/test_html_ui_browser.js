@@ -1,5 +1,6 @@
 'use strict';
 
+// 実行: node bin_test/test_html_ui_browser.js (docsfw ルートから)。
 // Pandoc HTML のヘッダー、検索、ドロワーを実ブラウザーで局所検証する。
 const assert = require('assert/strict');
 const fs = require('fs');
@@ -7,10 +8,13 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
-const puppeteer = require('puppeteer');
-const { buildBrowserLaunchOptions } = require('./browser-launch-options');
+const { buildBrowserLaunchOptions } = require('../bin_internal/browser-launch-options');
 
 const root = path.resolve(__dirname, '..');
+const binInternal = path.join(root, 'bin_internal');
+const resolved = JSON.parse(execFileSync(process.execPath,
+  [path.join(binInternal, 'resolve-node-components.js')], { encoding: 'utf8' }));
+const puppeteer = require(resolved.paths.puppeteer);
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'docsfw-ui-'));
 const source = `---
 title: Look & Feel 同期
@@ -31,13 +35,11 @@ date: 2026-09-06
   (i >= 33 ? '文書末尾の確認。' : '本文のスクロール確認。'.repeat(70)) + '\n').join('');
 
 function prepare() {
-  const resolved = JSON.parse(execFileSync(process.execPath,
-    [path.join(__dirname, 'resolve-node-components.js')], { encoding: 'utf8' }));
   for (const name of ['html-style.css', 'docsfw-ui.css', 'docsfw-nav.js', 'docsfw-search.js',
     'docsfw-theme.js', 'docsfw-pandoc-favicon.svg']) {
     fs.copyFileSync(path.join(root, 'styles/html', name), path.join(output, name));
   }
-  fs.copyFileSync(path.join(__dirname, 'docsfw-tokenize.js'), path.join(output, 'docsfw-tokenize.js'));
+  fs.copyFileSync(path.join(binInternal, 'docsfw-tokenize.js'), path.join(output, 'docsfw-tokenize.js'));
   fs.copyFileSync(resolved.paths.minisearchJs, path.join(output, 'minisearch.min.js'));
   fs.writeFileSync(path.join(output, 'sample.md'), source);
   fs.writeFileSync(path.join(output, 'nav-tree.js'), 'window.__DOCSFW_NAV__=' + JSON.stringify({
@@ -68,8 +70,7 @@ function prepare() {
     '-M', 'search-current=guide/current.html', '-M', 'homelink=index.html',
     '-M', 'docsfw-site-name=sample-site', '-M', 'docsfw-variant=ja', '-o', 'current.html'],
   { cwd: output, stdio: 'pipe' });
-  execFileSync(process.execPath, [path.join(__dirname, 'build-search-index.mjs'), output], { stdio: 'pipe' });
-  return resolved;
+  execFileSync(process.execPath, [path.join(binInternal, 'build-search-index.mjs'), output], { stdio: 'pipe' });
 }
 
 async function dimensions(page, selector) {
@@ -142,10 +143,9 @@ function assertDrawerPaint(data, label) {
 }
 
 async function main() {
-  const resolved = prepare();
-  process.stdout.write('Artifacts: ' + output + '\n');
-  const options = buildBrowserLaunchOptions({ puppeteer, puppeteerExecutablePath: resolved.paths.puppeteer });
-  const browser = await puppeteer.launch(options);
+  prepare();
+  const browser = await puppeteer.launch(buildBrowserLaunchOptions({ headless: true,
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH, args: ['--no-sandbox'] }));
   try {
     const page = await browser.newPage();
     const errors = [];
@@ -159,7 +159,7 @@ async function main() {
     const drawerLogoPage = await browser.newPage();
     await drawerLogoPage.setViewport({ width: 1100, height: 900 });
     await drawerLogoPage.goto(pathToFileURL(path.join(output, 'current.html')).href);
-    await drawerLogoPage.waitForSelector('.docsfw-flat-nav');
+    await drawerLogoPage.waitForSelector('.docsfw-panel-nav');
     await drawerLogoPage.click('#docsfw-hamburger');
     await drawerLogoPage.waitForFunction(() => document.body.classList.contains('docsfw-nav-open'));
     if (await drawerLogoPage.$eval('.docsfw-nav-panel.docsfw-panel-active', node => node.dataset.panelKey !== 'root')) {
@@ -868,4 +868,16 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+// 合格したら一時ファイルを消す。失敗したら残し、場所を表示する。
+// DOCSFW_TEST_KEEP_ARTIFACTS=1 を指定すると、合格しても残す。画面の画像を目で確かめるときに使う。
+main().then(() => {
+  if (process.env.DOCSFW_TEST_KEEP_ARTIFACTS === '1') {
+    console.log('Artifacts: ' + output);
+  } else {
+    fs.rmSync(output, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}).catch(error => {
+  console.error(error);
+  console.error('Artifacts: ' + output);
+  process.exitCode = 1;
+});

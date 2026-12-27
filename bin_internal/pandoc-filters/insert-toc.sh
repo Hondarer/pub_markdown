@@ -959,8 +959,10 @@ scan_directory() {
         fi
 
         # ファイル名取得
+        # キャッシュは表示用のパスをキーとして全ページで共有するため、名前も表示用のパスから取る。
+        # 実パスから取ると、app/calc/docs の名前が、先に処理したページによって calc と docs に分かれる。
         local filename
-        filename="${path##*/}"
+        filename="${abs_path##*/}"
 
         #echo "# find 結果: $path (abs: $abs_path)" >&2
 

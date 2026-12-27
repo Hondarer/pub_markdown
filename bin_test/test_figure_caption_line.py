@@ -15,7 +15,7 @@ def run_pandoc(markdown, output_format="html", extra_filters=()):
     command = [
         "pandoc",
         "-f",
-        "markdown+hard_line_breaks",
+        "markdown+hard_line_breaks-grid_tables-simple_tables-multiline_tables",
         "-t",
         output_format,
         "--lua-filter",

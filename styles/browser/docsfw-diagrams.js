@@ -360,9 +360,6 @@
 
   async function draw(state, selectedTheme, portable) {
     if (state.kind === "plantuml") {
-      if (/^\s*@startsalt\b/im.test(state.source)) {
-        throw new Error("この HTML では Salt 図を描画できません。元のソースを表示します。");
-      }
       // PlantUML は共有状態を持つため、成功または失敗の通知まで直列化する。
       // see: https://github.com/plantuml/plantuml/blob/master/src/main/resources/teavm/GITHUB_INTEGRATION.md
       return renderInFrame("plantuml", state.prepared.text, selectedTheme, portable);

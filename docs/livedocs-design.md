@@ -111,14 +111,14 @@ Table: Markdown 記法変換に関するファンクション ポイント一覧
 |---|---|---|---|---|
 | 25 | GitHub アラート 6 種 | 616 | 維持 | `markdown-callouts`。`DEPRECATED` はステージングで変換 |
 | 26 | `+hard_line_breaks` | 371 ファイル | 維持 | `markdown.extensions.nl2br` |
-| 27 | 表 | 789 | 維持 | `tables` 拡張 |
+| 27 | 表 | 789 | 維持 | `tables` 拡張。縦棒で列を区切る表だけを表にする。静的発行でも、Pandoc の `grid_tables`、`simple_tables`、`multiline_tables` 拡張を無効にして結果をそろえる |
 | 28 | `Table:` キャプション | 73 | 簡略 | ステージングで、空行を挟んで直後に同じ字下げの表が続く `Table:` 段落を、その位置のままキャプション段落へ変換する。条件を満たさない段落は警告を出して通常の段落として残す。行頭のコロンだけの形式 (`: キャプション`) はキャプションとして扱わない |
 | 29 | `CodeBlock:` キャプション | 68 | 簡略 | PlantUML / Mermaid フェンスの直後にある場合は、フェンスとともに `md_in_html` の `figure` へ包む。それ以外は `.docsfw-caption` の段落にする |
 | 30 | pandoc-crossref の採番と相互参照 | ラベル 22 / 参照 7 | 対象外 | ラベルは id として残す |
 | 31 | 数式 | 51 | 維持 | `pymdownx.arithmatex` と MathJax |
 | 32 | 脚注 | 29 | 維持 | `footnotes` 拡張 |
 | 33 | タスク リスト | 176 | 維持 | `pymdownx.tasklist` |
-| 34 | `==mark==` | 少数 | 維持 | `pymdownx.mark` |
+| 34 | `==mark==` | 少数 | 維持 | `pymdownx.mark`。約物、コード、リンクに接する強調も静的発行と同じ範囲に付けるため、`punctuation: false` を指定する |
 | 35 | `\newpage` / `\pagebreak` | 4 | 対象外 | ステージングで削除 |
 | 36 | docx 専用フィルター 8 本 | - | 対象外 | |
 | 57 | `implicit_figures` | 画像 12 | 維持 | 画像 1 個だけの段落を、ステージングで `md_in_html` の `figure` へ変換する |
@@ -771,7 +771,7 @@ markdown_extensions:
   - callouts
   - pymdownx.superfences
   - pymdownx.tasklist: { custom_checkbox: true }
-  - pymdownx.mark
+  - pymdownx.mark: { punctuation: false }
   - pymdownx.arithmatex: { generic: true }
 
 plugins:
@@ -1579,9 +1579,6 @@ self-contained HTML、2 言語分を一度に出す 4 バリアント、pandoc-c
 Markdown の H1 の扱いは、静的発行が `--shift-heading-level-by=-1`、MkDocs がページ見出しとして本文に残す点で異なります。  
 見え方は [見出し書式](heading-style.md) で一致させます。
 
-表キャプションの行頭コロン形式 (`: キャプション`) と grid table は、Pandoc だけが解釈します。  
-動的発行では非推奨です。詳細は [sample/README.md](sample/README.md) を参照してください。
-
 ### 本文とナビゲーション
 
 Table: 本文とナビゲーションにおける Pandoc と MkDocs の差異一覧
@@ -1604,7 +1601,6 @@ Table: 動的発行における各種図の対応方針と制約
 
 | 項目 | 内容 |
 |---|---|
-| Salt | `@plantuml/core` が非対応。HTML では説明と元ソースを表示。画像が必要なら DOCX |
 | Gantt | ブラウザー側に Start / End / Duration の一覧が付き、面積比 1.80。詳細は次節 |
 
 描画待ち (`[aria-busy="true"]`) の縞模様と、描画失敗時 (`.docsfw-diagram--error`) の枠は、`styles/browser/docsfw-diagrams.css` で共用します。  
@@ -1612,7 +1608,7 @@ Pandoc HTML の `figure` は `display: flex` のため、描画待ちの間だ�
 
 ## PlantUML の描画差
 
-`@plantuml/core` 1.2026.7 (MIT ライセンス版、ブラウザー) と、ローカルの PlantUML 1.2026.2 (GPL 版、CLI) で [PlantUML ショーケース](sample/plantuml-showcase.md) の 19 図を描画し、SVG の viewBox 面積と text 要素数を比較しました。
+`@plantuml/core` 1.2026.7 (MIT ライセンス版、ブラウザー) と、ローカルの PlantUML 1.2026.2 (GPL 版、CLI) で [PlantUML ショーケース](sample/plantuml-showcase.md) の 18 図を描画し、SVG の viewBox 面積と text 要素数を比較しました。
 
 結果は次のとおりです。
 
@@ -1622,14 +1618,9 @@ Table: PlantUML 図種別の描画一致判定結果
 |---|---|---|
 | 一致 | Sequence, Use Case, Class, Object, Activity, Component, Deployment, State, Timing, Network, Mindmap, WBS, Work Breakdown, JSON, YAML, EBNF, Regex (17 図) | 面積比 0.77 〜 1.21。text 要素数は Class を除いて一致 |
 | 差あり | Gantt | ブラウザー側に Start / End / Duration の一覧が付き、面積比 1.80。PlantUML のバージョン差と考えられる |
-| 非対応 | Salt | `@startsalt` が「Diagram not supported by this release」となり、エラー図が返される |
 
 面積比の 0.8 前後から 1.2 前後の差は、ブラウザーと Java AWT のフォント計測の違いによるものです。  
 図の内容そのものは一致します。
-
-Salt は現時点の `@plantuml/core` では描画できません。  
-HTML では非対応の説明と元ソースを表示します。  
-Salt の画像が必要な場合は DOCX を使用してください。
 
 ### skinparam の挿入位置
 
@@ -1796,7 +1787,3 @@ Table: 動的発行基盤の実装ステップと進捗状況一覧
 - `publocal.yaml` の `order:` に対応する `.nav.yml` 生成は実装済みです。本ワークスペースの発行対象に `publocal.yaml` はありません。
 - Mermaid と PlantUML の実描画は、それぞれ別の `iframe` へ分離し、共通キューで直列に処理します。詳細は [HTML のテーマと図の描画](html-theme.md) を参照してください。
 - 描画待ちの縞模様と描画失敗時の枠は、共有 CSS へ集約しました。Pandoc HTML の `figure` は flex のため、描画待ちの間だけ `align-self: stretch` で幅を広げます。
-
-### 未着手の課題
-
-- Salt 図が `@plantuml/core` で描画できません。

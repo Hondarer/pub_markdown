@@ -156,11 +156,8 @@ PlantUML の準備は 823ms と 728ms、描画は 187ms と 165ms でした。
 タイムアウト後のフレームは破棄し、遅れて届く応答は無視します。  
 エンジンが返した描画エラーではフレームを破棄せず、次の図で再利用します。
 
-Salt は同梱するブラウザー版 PlantUML の非対応図種です。  
-HTML 内に非対応の説明と元ソースを表示し、他の図の描画は継続します。  
-描画に失敗した図も、その位置にエラーと元ソースを表示します。  
-プリレンダ画像への切り替えは行いません。  
-Salt の画像が必要な場合は DOCX を使用してください。
+描画に失敗した図は、その位置にエラーと元ソースを表示し、他の図の描画は継続します。  
+プリレンダ画像への切り替えは行いません。
 
 ## 直接閲覧と単一 HTML
 
@@ -185,14 +182,18 @@ Mermaid のライセンス表記は、埋め込んだ `mermaid.min.js` の中に
 docsfw ルートで次を実行します。
 
 ```bash
-node bin_internal/test-html-diagrams.js
-node bin_internal/test-html-ui.js
+node bin_test/test_html_diagrams_browser.js
+node bin_test/test_html_ui_browser.js
 node bin_test/test_page_performance_browser.js
 node bin_test/test_page_libraries_browser.js
 python -m unittest discover -s livedocs/bin_test -p test_vendor_assets.py
 ```
 
-ブラウザー テストは一時ディレクトリに HTML と画面画像を生成し、その場所を表示します。  
+ブラウザー テストは、環境変数 `PUPPETEER_EXECUTABLE_PATH` で指定したブラウザーを使います。  
+`test_html_diagrams_browser.js` と `test_html_ui_browser.js` は、一時ディレクトリに HTML と画面の画像を生成します。  
+合格すると一時ディレクトリを削除し、失敗すると残して場所を表示します。  
+画面の画像を目で確かめるときは、環境変数 `DOCSFW_TEST_KEEP_ARTIFACTS=1` を指定します。合格しても一時ディレクトリを残し、場所を表示します。
+
 既存 CDN への依存を除いた標準・簡易テンプレートで、通常 HTML、単一 HTML、直接閲覧、HTTP 配信を確認します。  
 実際の図の描画、配色切り替え、ソースとの切り替え、ライト テーマの SVG 保存と PNG コピー、描画中の配色変更を検証します。  
 HTML UI のブラウザー テストでは、ヘッダー、ドロワー、階層切り替え、ページ内目次、全文検索を検証します。  

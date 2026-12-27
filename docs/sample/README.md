@@ -374,6 +374,8 @@ Debug.WriteLine("日本");
 
 ## 表
 
+表は、縦棒 (`|`) で列を区切る書き方だけを使います。
+
 [列幅の指定方法](https://github.com/jgm/pandoc/issues/2486) により、ページ幅に収まらなかった場合の列幅を指定できます。
 
 表には原則として内容を表すキャプションを付けます。  
@@ -400,36 +402,6 @@ Table: セル内での改行を含む表
 |  1|内容 1<br />内容 2|
 |  2|テスト   |
 |  3|Test     |
-
-次の形式 (Markdown pipe tables) については、Pandoc ではサポートされますが、MkDocs や [Markdown Preview Enhanced](https://marketplace.visualstudio.com/items?itemName=shd101wyy.markdown-preview-enhanced) プラグインでのプレビューは現時点で非サポートのため、非推奨です。  
-[Table: support grid tables](https://github.com/shd101wyy/vscode-markdown-preview-enhanced/issues/1571)
-
-Table: Markdown pipe tables による表 1
-
-+------------------+-------------+
-| Distance         | Time        |
-| (km)             | (s)         |
-+==================+=============+
-| 12               | 34          |
-+------------------+-------------+
-| 56               | 78          |
-+------------------+-------------+
-
-Table: Markdown pipe tables による表 2
-
-+-----+-----------+
-|     | L2 and L3 |
-| L1  +-----+-----+
-|     | L2  | L3  |
-+=====+=====+=====+
-|     | BBB | CCC |
-| AAA +-----+-----+
-|     |   DDDDD   |
-+-----+-----+-----+
-|           | FFF |
-|   EEEEE   +-----+
-|           | GGG |
-+-----------+-----+
 
 箇条書きの項目の中に表を置くときは、表と同じ字下げで `Table:` を記述します。  
 例は [箇条書きの項目に入れる表](list-table.md) を参照してください。

@@ -4,6 +4,9 @@ docsfw の表のキャプションは、空行を挟んで表の直前に置く 
 Pandoc の table_captions 拡張は表の前後どちらの Table: も受け付けるが、表が連続
 すると後置きを優先するため、docsfw は前置きだけを受け付ける。
 
+表として扱うのは、縦棒で列を区切る表だけとする。Grid table、simple table、
+multiline table は静的発行でも動的発行でも表にならないため、表として扱わない。
+
 このモジュールは Markdown と、C/C++ の Doxygen コメント (``/** ... */`` の
 `` * `` 行) を対象に、次の 2 つの規則で Table: 段落を直前の表の前へ移す。
 
@@ -43,7 +46,6 @@ _DOXY_FENCE_END_RE = re.compile(r"^\s*[@\\](endcode|endverbatim|enduml|enddot|en
 _TABLE_SEPARATOR_RE = re.compile(
     r"^(?=[^\n]*\|)[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$"
 )
-_GRID_BORDER_RE = re.compile(r"^[ \t]*\+(?:[-=:]+\+)+[ \t]*$")
 _CAPTION_RE = re.compile(r"^[ \t]*Table:")
 _DOXY_LINE_RE = re.compile(r"^([ \t]*\*)(?!/)(.*)$")
 # 行頭の Doxygen コマンド (@par、@parblock、@endparblock、@param など) は段落を区切る。
@@ -181,7 +183,7 @@ def _segments(kinds: Sequence[Tuple[str, str, int]]) -> List[Tuple[str, int, int
 
 def _is_table(kinds: Sequence[Tuple[str, str, int]], segment: Tuple[str, int, int]) -> bool:
     return any(
-        _TABLE_SEPARATOR_RE.match(kinds[i][1]) or _GRID_BORDER_RE.match(kinds[i][1])
+        _TABLE_SEPARATOR_RE.match(kinds[i][1])
         for i in range(segment[1], segment[2])
     )
 

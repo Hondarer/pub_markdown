@@ -47,7 +47,7 @@ class CaptionLineBreakTest(unittest.TestCase):
                                       output_format=output_format):
                         output = Path(directory) / f"captions.{output_format}"
                         command = [
-                            "pandoc", str(source), "-f", "markdown+hard_line_breaks",
+                            "pandoc", str(source), "-f", "markdown+hard_line_breaks-grid_tables-simple_tables-multiline_tables",
                             "-t", output_format, "-o", str(output),
                             "-M", f"docsfw-crossref={str(crossref).lower()}",
                             "--lua-filter", str(FILTERS / "codeblock-caption-line.lua"),
