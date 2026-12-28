@@ -802,7 +802,10 @@ async function gateCases(page) {
   const frame = trace.find(item => item.event === 'frame-load');
   assert.equal(scan.readyState, 'loading', JSON.stringify(trace));
   assert.notEqual(loaded.readyState, 'loading');
-  assert(scan.time < loaded.time && loaded.time <= paint.time && paint.time <= frame.time, JSON.stringify(trace));
+  // ブラウザーの時計は丸められ、続けて起きた出来事の時刻が等しくなる場合があるため、記録の並びで順序を確かめる。
+  // see: https://developer.mozilla.org/en-US/docs/Web/API/Performance/now#security_requirements
+  const order = [scan, loaded, paint, frame].map(item => trace.indexOf(item));
+  assert(order.every((position, index) => position > (index === 0 ? -1 : order[index - 1])), JSON.stringify(trace));
   console.log('gate loading: passed');
 
   const deferred = path.join(output, 'gate-defer.html');
