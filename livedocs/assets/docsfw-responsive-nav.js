@@ -283,11 +283,24 @@
     selectHashTargetAfterNavigation();
   }
 
+  /* 画面が、見出しへのアンカー移動で止まる位置にあるかを返す。
+     文書の端に近い見出しは scroll-margin の位置まで動かせないため、端で止まっている場合も含める。
+     see: https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-margin-top */
+  function isAtHashTarget(heading) {
+    var margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+    var offset = heading.getBoundingClientRect().top - margin;
+    var atTop = window.scrollY <= 0;
+    var atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    return Math.abs(offset) <= 2 || (atTop && offset < 0) || (atBottom && offset > 0);
+  }
+
   function selectHashTarget() {
     resolveElements();
     if (!toc || !window.location.hash) { return; }
     var hash = window.location.hash.slice(1); var id;
     try { id = decodeURIComponent(hash); } catch (_error) { id = hash; }
+    var target = document.getElementById(id);
+    if (!target || !isAtHashTarget(target)) { return; }
     var links = toc.querySelectorAll('a[href^="#"]');
     var selected = -1;
     for (var i = 0; i < links.length; i++) {
@@ -309,7 +322,9 @@
       window.removeEventListener('scroll', hashSelectionScrollHandler);
     }
     /* Material がアンカー移動に伴う scroll を処理したあとで URL の見出しを
-       反映する。次に scroll が発生したときは Material の追従へ戻る。 */
+       反映する。停止するまでに別の位置へスクロールされた場合は反映せず、
+       Material が選んだ見出しを残す。次に scroll が発生したときは
+       Material の追従へ戻る。 */
     var settle = function () {
       if (hashSelectionTimer !== null) { window.clearTimeout(hashSelectionTimer); }
       if (hashSelectionScrollHandler) {

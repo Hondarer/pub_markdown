@@ -785,7 +785,25 @@ extra_javascript:
       });
     }
 
+    /* 見出しへ移動した直後に別の見出しまでスクロールしたとき、目次の現在項目が
+       移動先の見出しへ戻らない。 */
     await page.setViewport({width: 1500, height: 900});
+    await page.goto(url, {waitUntil: 'load'});
+    const interruptedActive = await page.evaluate(async () => {
+      await new Promise(resolve => {
+        window.addEventListener('hashchange', () => {
+          document.getElementById('heading-25').scrollIntoView();
+          resolve();
+        }, {once: true});
+        location.hash = 'heading-20';
+      });
+      await new Promise(resolve => setTimeout(resolve, 600));
+      return Array.from(document.querySelectorAll(
+        '.md-sidebar--secondary nav.md-nav--secondary a.md-nav__link--active'))
+        .map(node => node.getAttribute('href'));
+    });
+    assert.deepEqual(interruptedActive, ['#heading-25'], 'scroll just after anchor navigation');
+
     await page.goto(url + '#heading-38', {waitUntil: 'domcontentloaded'});
     await page.$eval('a.md-nav__link[href="#heading-39"]', node => node.click());
     await page.waitForSelector('a.md-nav__link--active[href="#heading-39"]');

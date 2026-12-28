@@ -410,6 +410,25 @@ async function main() {
       }, selectedSelector);
     }
 
+    // 見出しへ移動した直後に別の見出しまでスクロールしたとき、目次の現在項目が移動先の見出しへ戻らない。
+    const interruptedPage = await browser.newPage();
+    await interruptedPage.setViewport({width: 1300, height: 900});
+    await interruptedPage.goto(pathToFileURL(path.join(output, 'current.html')).href, {waitUntil: 'load'});
+    const interruptedActive = await interruptedPage.evaluate(async () => {
+      await new Promise(resolve => {
+        window.addEventListener('hashchange', () => {
+          document.getElementById('section-25').scrollIntoView();
+          resolve();
+        }, {once: true});
+        location.hash = 'section-20';
+      });
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return Array.from(document.querySelectorAll('#docsfw-page-toc a.docsfw-toc-active'))
+        .map(node => node.getAttribute('href'));
+    });
+    assert.deepEqual(interruptedActive, ['#section-25'], 'scroll just after anchor navigation');
+    await interruptedPage.close();
+
     const drawerFollowPage = await browser.newPage();
     const currentFile = pathToFileURL(path.join(output, 'current.html'));
     for (const width of [1100, 1300]) {
