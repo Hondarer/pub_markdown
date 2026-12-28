@@ -70,7 +70,12 @@ function prepare() {
     '-M', 'search-current=guide/current.html', '-M', 'homelink=index.html',
     '-M', 'docsfw-site-name=sample-site', '-M', 'docsfw-variant=ja', '-o', 'current.html'],
   { cwd: output, stdio: 'pipe' });
-  execFileSync(process.execPath, [path.join(binInternal, 'build-search-index.mjs'), output], { stdio: 'pipe' });
+  // 発行処理と同じく、グローバルから採用したパッケージを子プロセスの import にも使わせる。
+  execFileSync(process.execPath, ['--require', path.join(binInternal, 'docsfw-prefer-global-modules.js'),
+    path.join(binInternal, 'build-search-index.mjs'), output], {
+    stdio: 'pipe',
+    env: { ...process.env, DOCSFW_NODE_GLOBAL_PACKAGES: JSON.stringify(resolved.globalPackages) }
+  });
 }
 
 async function dimensions(page, selector) {
