@@ -1086,9 +1086,9 @@ async function parentResponsiveness(page, base) {
       parent.postMessage({ kind: 'test-busy' }, '*');
       // 通知を配送してから同期処理へ入り、通知の IPC バッファリングを測定から除く。
       await new Promise(resolve => setTimeout(resolve, 100));
+      // performance.now() と Date.now() は丸めが違うため、長さは記録と同じ時計で測る。
       window.__busyStarted = Date.now();
-      const end = performance.now() + 1500;
-      while (performance.now() < end) { /* フレーム内の重い同期処理 */ }
+      while (Date.now() - window.__busyStarted < 1500) { /* フレーム内の重い同期処理 */ }
       window.__busyEnded = Date.now();
       parent.postMessage({ kind: 'test-idle' }, '*');
       return render.apply(this, args);
