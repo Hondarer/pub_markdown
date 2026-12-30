@@ -9,6 +9,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const { buildBrowserLaunchOptions } = require('../bin_internal/browser-launch-options');
+const {waitForScrollRestored} = require('./wait-for-scroll-restored');
 
 const root = path.resolve(__dirname, '..');
 const binInternal = path.join(root, 'bin_internal');
@@ -461,6 +462,7 @@ async function main() {
         assert.equal(opened.pageScrollY, pageScrollY,
           label + ' opened drawer page scroll ' + JSON.stringify(opened));
 
+        await waitForScrollRestored(drawerFollowPage);
         await drawerFollowPage.evaluate(() =>
           document.getElementById('section-25').scrollIntoView());
         await drawerFollowPage.waitForSelector(

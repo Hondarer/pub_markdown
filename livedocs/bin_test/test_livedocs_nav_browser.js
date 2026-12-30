@@ -24,6 +24,7 @@ const components = JSON.parse(execFileSync(process.execPath,
   [path.join(root, 'bin_internal/resolve-node-components.js')], {encoding: 'utf8'}));
 const puppeteer = require(components.paths.puppeteer);
 const {buildBrowserLaunchOptions} = require(path.join(root, 'bin_internal/browser-launch-options'));
+const {waitForScrollRestored} = require(path.join(root, 'bin_test/wait-for-scroll-restored'));
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'docsfw-nav-drawer-'));
 const python = process.env.BIN_TEST_PYTHON || path.join(root, 'livedocs/.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 
@@ -771,6 +772,7 @@ extra_javascript:
       assert.deepEqual(endAnchored.active, ['Heading 39'],
         width + 'px reloaded end anchor active ' + JSON.stringify(endAnchored));
 
+      await waitForScrollRestored(page);
       await page.evaluate(() => scrollTo(0, 0));
       await page.waitForFunction(() => {
         const toc = document.querySelector('.docsfw-combined-toc') ||
@@ -873,6 +875,7 @@ extra_javascript:
         assert.equal(opened.text, 'Heading 20',
           label + ' opened drawer text ' + JSON.stringify(opened));
 
+        await waitForScrollRestored(page);
         await page.evaluate(() => document.getElementById('heading-25').scrollIntoView());
         await page.waitForSelector(
           '.docsfw-combined-toc a.md-nav__link--active[href="#heading-25"]');
