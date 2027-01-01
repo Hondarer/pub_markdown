@@ -3,6 +3,7 @@
 import copy
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -203,16 +204,37 @@ class ResolverTest(unittest.TestCase):
                 resolver.select_python(self.venv, ensure=True)
         run.assert_not_called()
 
+    def fixture_python(self):
+        """見本を優先して読み込む子 Python と、その環境変数を返す。"""
+        python = Path(sys.executable)
+        settings = list(python.parent.glob("python*._pth"))
+        if not settings:
+            return python, {"PYTHONPATH": str(self.root)}
+
+        # 埋め込み版は PYTHONPATH を無視する。実行に必要な直下のファイルだけを複製し、
+        # 複製の設定の先頭に、見本のある親ディレクトリを加える。
+        # see: https://docs.python.org/3/library/sys_path_init.html#pth-files
+        runtime = self.root / "python"
+        runtime.mkdir()
+        for source in python.parent.iterdir():
+            if source == python or source.suffix.lower() in {".dll", ".pyd", ".zip"}:
+                shutil.copy(source, runtime / source.name)
+        for path in settings:
+            content = path.read_text(encoding="utf-8")
+            (runtime / path.name).write_text("..\n" + content, encoding="utf-8")
+        return runtime / python.name, {}
+
     def test_real_probe_checks_metadata_and_importability(self):
         module = self.root / "resolver_fixture.py"
         module.write_text("raise RuntimeError('fixture import failure')\n", encoding="utf-8")
         info = self.root / "resolver_fixture-1.0.0.dist-info"
         info.mkdir()
         (info / "METADATA").write_text("Name: resolver-fixture\nVersion: 1.0.0\n", encoding="utf-8")
+        python, environment = self.fixture_python()
         with patch.object(resolver, "MODULES", {"resolver-fixture": "resolver_fixture"}), patch.dict(
-            os.environ, {"PYTHONPATH": str(self.root)}
+            os.environ, environment
         ):
-            result = resolver.probe(sys.executable)
+            result = resolver.probe(str(python))
         self.assertEqual(result["packages"]["resolver-fixture"]["version"], "1.0.0")
         self.assertIn("fixture import failure", result["packages"]["resolver-fixture"]["error"])
 
@@ -235,13 +257,14 @@ class ResolverTest(unittest.TestCase):
             encoding="utf-8",
         )
         # 子 Python の標準入出力を親の encoding="utf-8" と一致させるため PYTHONIOENCODING を固定する。
-        environment = dict(os.environ, PYTHONPATH=str(self.root), PYTHONIOENCODING="utf-8")
-        command = [sys.executable, str(BIN / "resolve_python_components.py"), "--venv", str(self.venv)]
+        python, variables = self.fixture_python()
+        environment = dict(os.environ, **variables, PYTHONIOENCODING="utf-8")
+        command = [str(python), str(BIN / "resolve_python_components.py"), "--venv", str(self.venv)]
         result = subprocess.run(command + ["--ensure", "--print-python"], env=environment,
                                 capture_output=True, text=True, encoding="utf-8", check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         selected = result.stdout.strip()
-        self.assertEqual(Path(selected), Path(sys.executable))
+        self.assertEqual(Path(selected), python)
         self.assertFalse(self.venv.exists())
         result = subprocess.run(command + ["--run", "selected_fixture"], env=environment,
                                 capture_output=True, text=True, encoding="utf-8", check=False)
